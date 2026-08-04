@@ -57,10 +57,6 @@ export class TabClient extends WshClient {
         return await getApi().captureScreenshot(electronRect);
     }
 
-    async handle_waveaiaddcontext(_rh: RpcResponseHelper, _data: CommandWaveAIAddContextData): Promise<void> {
-        return;
-    }
-
     async handle_setblockfocus(rh: RpcResponseHelper, blockId: string): Promise<void> {
         const layoutModel = getLayoutModelForStaticTab();
         if (!layoutModel) {

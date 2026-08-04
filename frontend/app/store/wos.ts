@@ -135,9 +135,14 @@ function callBackendService(service: string, method: string, args: any[], noUICo
 }
 
 const waveObjectValueCache = new Map<string, WaveObjectValue<any>>();
+let waveObjectCacheCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearWaveObjectCache() {
     waveObjectValueCache.clear();
+    if (waveObjectCacheCleanupTimer != null) {
+        clearTimeout(waveObjectCacheCleanupTimer);
+        waveObjectCacheCleanupTimer = null;
+    }
 }
 
 const defaultHoldTime = 5000; // 5-seconds
@@ -180,6 +185,7 @@ function createWaveValueObject<T extends WaveObj>(oref: string, shouldFetch: boo
         wov.pendingPromise = null;
         globalStore.set(wov.dataAtom, { value: val, loading: false });
         console.log("WaveObj resolved", oref, Date.now() - startTs + "ms");
+        scheduleWaveObjectCacheCleanup();
     });
     return wov;
 }
@@ -189,6 +195,7 @@ function getWaveObjectValue<T extends WaveObj>(oref: string, createIfMissing = t
     if (wov === undefined && createIfMissing) {
         wov = createWaveValueObject(oref, true);
         waveObjectValueCache.set(oref, wov);
+        scheduleWaveObjectCacheCleanup();
     }
     return wov;
 }
@@ -229,7 +236,9 @@ function useWaveObjectValue<T extends WaveObj>(oref: string): [T, boolean] {
     useEffect(() => {
         wov.refCount++;
         return () => {
-            wov.refCount--;
+            wov.refCount = Math.max(0, wov.refCount - 1);
+            wov.holdTime = Date.now() + defaultHoldTime;
+            scheduleWaveObjectCacheCleanup();
         };
     }, [oref]);
     const atomVal = useAtomValue(wov.dataAtom);
@@ -258,6 +267,7 @@ function updateWaveObject(update: WaveObjUpdate) {
         globalStore.set(wov.dataAtom, { value: update.obj, loading: false });
     }
     wov.holdTime = Date.now() + defaultHoldTime;
+    scheduleWaveObjectCacheCleanup();
     return;
 }
 
@@ -274,6 +284,29 @@ function cleanWaveObjectCache() {
             waveObjectValueCache.delete(oref);
         }
     }
+}
+
+function scheduleWaveObjectCacheCleanup() {
+    if (waveObjectCacheCleanupTimer != null) {
+        return;
+    }
+    let nextCleanupTime = Infinity;
+    for (const wov of waveObjectValueCache.values()) {
+        if (wov.refCount == 0) {
+            nextCleanupTime = Math.min(nextCleanupTime, wov.holdTime);
+        }
+    }
+    if (!Number.isFinite(nextCleanupTime)) {
+        return;
+    }
+    waveObjectCacheCleanupTimer = setTimeout(
+        () => {
+            waveObjectCacheCleanupTimer = null;
+            cleanWaveObjectCache();
+            scheduleWaveObjectCacheCleanup();
+        },
+        Math.max(0, nextCleanupTime - Date.now())
+    );
 }
 
 // gets the value of a WaveObject from the cache.

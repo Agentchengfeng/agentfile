@@ -92,7 +92,6 @@ const fallbackApi: ElectronApi = {
     getUpdaterChannel: () => "",
     installAppUpdate: noop,
     onMenuItemAbout: noop,
-    onMenuItemSettings: noop,
     onMenuItemNewFolderWindow: noop,
     updateWindowControlsOverlay: noop,
     onReinjectKey: noop,
@@ -109,10 +108,8 @@ const fallbackApi: ElectronApi = {
     sendLog: noop,
     onQuicklook: noop,
     openNativePath: noop,
-    openExternalTerminal: noop,
     openDirectoryTarget: noop,
-    listDirectoryOpenTargets: async () => ["terminal"],
-    listExternalTerminalApps: async () => [{ value: "terminal", label: "Terminal.app", available: true, supported: true }],
+    listDirectoryOpenTargets: async () => ["finder"],
     openFileInBrowser: noop,
     showItemInFolder: noop,
     writeClipboardText: async () => {},
@@ -121,7 +118,6 @@ const fallbackApi: ElectronApi = {
     readClipboardImage: async () => null,
     captureScreenshot: async () => "",
     setKeyboardChordMode: noop,
-    incrementTermCommands: noop,
     nativePaste: noop,
     doRefresh: noop,
 };
@@ -171,14 +167,6 @@ function initGlobalAtoms(initOpts: GlobalInitOptions) {
     }
 
     try {
-        getApi().onMenuItemSettings(() => {
-            modalsModel.pushModal("AppSettingsModal");
-        });
-    } catch (e) {
-        console.log("failed to initialize onMenuItemSettings handler", e);
-    }
-
-    try {
         getApi().onMenuItemNewFolderWindow(() => {
             fireAndForget(createDefaultPreviewBlock);
         });
@@ -194,22 +182,9 @@ function initGlobalAtoms(initOpts: GlobalInitOptions) {
         return WOS.getObjectValue(WOS.makeORef("workspace", windowData.workspaceid), get);
     });
     const fullConfigAtom = atom(null) as PrimitiveAtom<FullConfigType>;
-    const waveaiModeConfigAtom = atom(null) as PrimitiveAtom<Record<string, AIModeConfigType>>;
     const settingsAtom = atom((get) => {
         return get(fullConfigAtom)?.settings ?? {};
     }) as Atom<SettingsType>;
-    const hasCustomAIPresetsAtom = atom((get) => {
-        const fullConfig = get(fullConfigAtom);
-        if (!fullConfig?.presets) {
-            return false;
-        }
-        for (const presetId in fullConfig.presets) {
-            if (presetId.startsWith("ai@") && presetId !== "ai@global" && presetId !== "ai@wave") {
-                return true;
-            }
-        }
-        return false;
-    }) as Atom<boolean>;
     // this is *the* tab that this tabview represents.  it should never change.
     const staticTabIdAtom: Atom<string> = atom(initOpts.tabId);
     const controlShiftDelayAtom = atom(false);
@@ -263,15 +238,12 @@ function initGlobalAtoms(initOpts: GlobalInitOptions) {
     const notificationsAtom = atom<NotificationType[]>([]);
     const notificationPopoverModeAtom = atom<boolean>(false);
     const reinitVersion = atom(0);
-    const rateLimitInfoAtom = atom(null) as PrimitiveAtom<RateLimitInfo>;
     atoms = {
         // initialized in wave.ts (will not be null inside of application)
         uiContext: uiContextAtom,
         workspace: workspaceAtom,
         fullConfigAtom,
-        waveaiModeConfigAtom,
         settingsAtom,
-        hasCustomAIPresetsAtom,
         staticTabId: staticTabIdAtom,
         isFullScreen: isFullScreenAtom,
         zoomFactorAtom,
@@ -285,7 +257,6 @@ function initGlobalAtoms(initOpts: GlobalInitOptions) {
         notifications: notificationsAtom,
         notificationPopoverMode: notificationPopoverModeAtom,
         reinitVersion,
-        waveAIRateLimitInfoAtom: rateLimitInfoAtom,
     } as GlobalAtomsType;
 }
 
@@ -308,13 +279,6 @@ function initGlobalWaveEventSubs(initOpts: WaveInitOpts) {
             },
         },
         {
-            eventType: "waveai:modeconfig",
-            handler: (event) => {
-                const modeConfigs = (event.data as AIModeConfigUpdate).configs;
-                globalStore.set(atoms.waveaiModeConfigAtom, modeConfigs);
-            },
-        },
-        {
             eventType: "userinput",
             handler: (event) => {
                 // console.log("userinput event handler", event);
@@ -332,13 +296,6 @@ function initGlobalWaveEventSubs(initOpts: WaveInitOpts) {
                 if (fileSubject != null) {
                     fileSubject.next(fileData);
                 }
-            },
-        },
-        {
-            eventType: "waveai:ratelimit",
-            handler: (event) => {
-                const rateLimitInfo: RateLimitInfo = event.data;
-                globalStore.set(atoms.waveAIRateLimitInfoAtom, rateLimitInfo);
             },
         },
         {
@@ -516,52 +473,6 @@ function getSingleOrefAtomCache(oref: string): Map<string, Atom<any>> {
     return orefCache;
 }
 
-// this function must be kept up to date with IsBlockTermDurable in pkg/jobcontroller/jobcontroller.go
-function getBlockTermDurableAtom(blockId: string): Atom<boolean> {
-    const blockCache = getSingleBlockAtomCache(blockId);
-    const durableAtomName = "#termdurable";
-    let durableAtom = blockCache.get(durableAtomName);
-    if (durableAtom != null) {
-        return durableAtom;
-    }
-    durableAtom = atom((get) => {
-        const blockAtom = WOS.getWaveObjectAtom<Block>(WOS.makeORef("block", blockId));
-        const block = get(blockAtom);
-
-        if (block == null) {
-            return false;
-        }
-
-        // Check if view is "term", and controller is "shell"
-        if (block.meta?.view != "term" || block.meta?.controller != "shell") {
-            return false;
-        }
-
-        // 1. Check if block has a JobId
-        if (block.jobid != null && block.jobid != "") {
-            return true;
-        }
-
-        // 2. Check if connection is local or WSL (not durable)
-        const connName = block.meta?.connection ?? "";
-        if (isLocalConnName(connName) || isWslConnName(connName)) {
-            return false;
-        }
-
-        // 3. Check config hierarchy: blockmeta → connection → global (default true)
-        const durableConfigAtom = getOverrideConfigAtom(blockId, "term:durable");
-        const durableConfig = get(durableConfigAtom);
-        if (durableConfig != null) {
-            return durableConfig;
-        }
-
-        // Default to true for non-local connections
-        return true;
-    });
-    blockCache.set(durableAtomName, durableAtom);
-    return durableAtom;
-}
-
 function useBlockAtom<T>(blockId: string, name: string, makeFn: () => Atom<T>): Atom<T> {
     const blockCache = getSingleBlockAtomCache(blockId);
     let atom = blockCache.get(name);
@@ -603,7 +514,7 @@ async function createBlockSplitHorizontally(
     position: "before" | "after"
 ): Promise<string> {
     const layoutModel = getLayoutModelForStaticTab();
-    const rtOpts: RuntimeOpts = { termsize: { rows: 25, cols: 80 } };
+    const rtOpts: RuntimeOpts = {};
     const newBlockId = await ObjectService.CreateBlock(blockDef, rtOpts);
     const targetNodeId = layoutModel.getNodeByBlockId(targetBlockId)?.id;
     if (targetNodeId == null) {
@@ -624,7 +535,7 @@ async function createBlockAtRightmost(
     blockDef: BlockDef
 ): Promise<string> {
     const layoutModel = getLayoutModelForStaticTab();
-    const rtOpts: RuntimeOpts = { termsize: { rows: 25, cols: 80 } };
+    const rtOpts: RuntimeOpts = {};
     const newBlockId = await ObjectService.CreateBlock(blockDef, rtOpts);
     const newNode = newLayoutNode(undefined, undefined, undefined, { blockId: newBlockId });
     const rootNode = layoutModel.treeState.rootNode;
@@ -669,7 +580,7 @@ async function createBlockSplitVertically(
     position: "before" | "after"
 ): Promise<string> {
     const layoutModel = getLayoutModelForStaticTab();
-    const rtOpts: RuntimeOpts = { termsize: { rows: 25, cols: 80 } };
+    const rtOpts: RuntimeOpts = {};
     const newBlockId = await ObjectService.CreateBlock(blockDef, rtOpts);
     const targetNodeId = layoutModel.getNodeByBlockId(targetBlockId)?.id;
     if (targetNodeId == null) {
@@ -688,7 +599,7 @@ async function createBlockSplitVertically(
 
 async function createBlock(blockDef: BlockDef, magnified = false, ephemeral = false): Promise<string> {
     const layoutModel = getLayoutModelForStaticTab();
-    const rtOpts: RuntimeOpts = { termsize: { rows: 25, cols: 80 } };
+    const rtOpts: RuntimeOpts = {};
     const blockId = await ObjectService.CreateBlock(blockDef, rtOpts);
     if (ephemeral) {
         layoutModel.newEphemeralNode(blockId);
@@ -719,7 +630,7 @@ async function createDefaultPreviewBlock(): Promise<string> {
 
 async function replaceBlock(blockId: string, blockDef: BlockDef, focus: boolean): Promise<string> {
     const layoutModel = getLayoutModelForStaticTab();
-    const rtOpts: RuntimeOpts = { termsize: { rows: 25, cols: 80 } };
+    const rtOpts: RuntimeOpts = {};
     const newBlockId = await ObjectService.CreateBlock(blockDef, rtOpts);
     setTimeout(() => {
         fireAndForget(() => ObjectService.DeleteBlock(blockId));
@@ -1115,7 +1026,6 @@ export {
     getApi,
     getBlockComponentModel,
     getBlockMetaKeyAtom,
-    getBlockTermDurableAtom,
     getConnStatusAtom,
     getFocusedBlockId,
     getHostName,

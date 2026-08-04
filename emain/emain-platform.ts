@@ -4,7 +4,7 @@
 import { fireAndForget } from "@/util/util";
 import { app, dialog, ipcMain, nativeImage, shell } from "electron";
 import envPaths from "env-paths";
-import { existsSync, mkdirSync } from "fs";
+import { cpSync, existsSync, mkdirSync, readdirSync } from "fs";
 import os from "os";
 import path from "path";
 import { WaveDevVarName, WaveDevViteVarName } from "../frontend/util/isdev";
@@ -20,11 +20,11 @@ if (isDevVite) {
     process.env[WaveDevViteVarName] = "1";
 }
 
-const waveDirNamePrefix = "waveterm2";
-const waveDirNameSuffix = isDev ? "dev" : "";
-const waveDirName = `${waveDirNamePrefix}${waveDirNameSuffix ? `-${waveDirNameSuffix}` : ""}`;
+const waveDirName = "Agentfile";
 
-const paths = envPaths("waveterm2", { suffix: waveDirNameSuffix });
+const paths = envPaths(waveDirName, { suffix: "" });
+
+migrateLegacyAgentfilePaths();
 
 const electronUserDataPath = ensurePathExists(path.join(paths.data, "electron"));
 app.setPath("userData", electronUserDataPath);
@@ -39,6 +39,62 @@ keyutil.setKeyUtilPlatform(unamePlatform);
 const WaveConfigHomeVarName = "WAVETERM_CONFIG_HOME";
 const WaveDataHomeVarName = "WAVETERM_DATA_HOME";
 const WaveHomeVarName = "WAVETERM_HOME";
+
+type MigrationPathPair = {
+    from: string;
+    to: string;
+};
+
+function isMissingOrEmptyDir(dirPath: string): boolean {
+    if (!existsSync(dirPath)) {
+        return true;
+    }
+    try {
+        return readdirSync(dirPath).length === 0;
+    } catch {
+        return false;
+    }
+}
+
+function copyLegacyPath({ from, to }: MigrationPathPair): boolean {
+    if (!existsSync(from) || !isMissingOrEmptyDir(to)) {
+        return false;
+    }
+    try {
+        ensurePathExists(path.dirname(to));
+        cpSync(from, to, { recursive: true, force: false, errorOnExist: false });
+        console.log(`migrated legacy Agentfile path: ${from} -> ${to}`);
+        return true;
+    } catch (e) {
+        console.log(`failed to migrate legacy Agentfile path: ${from} -> ${to}`, e);
+        return false;
+    }
+}
+
+function migrateLegacyAgentfilePaths(): void {
+    const legacyDevPaths = envPaths("waveterm2", { suffix: "dev" });
+    const legacyProdPaths = envPaths("waveterm2", { suffix: "" });
+    const homeDir = app.getPath("home");
+
+    const legacyDataPaths = [legacyDevPaths.data, legacyProdPaths.data];
+    const legacyConfigPaths = [
+        path.join(homeDir, ".config", "waveterm2-dev"),
+        path.join(homeDir, ".config", "waveterm2"),
+        legacyDevPaths.config,
+        legacyProdPaths.config,
+    ];
+
+    for (const legacyDataPath of legacyDataPaths) {
+        if (copyLegacyPath({ from: legacyDataPath, to: paths.data })) {
+            break;
+        }
+    }
+    for (const legacyConfigPath of legacyConfigPaths) {
+        if (copyLegacyPath({ from: legacyConfigPath, to: path.join(homeDir, ".config", waveDirName) })) {
+            break;
+        }
+    }
+}
 
 export function checkIfRunningUnderARM64Translation(fullConfig: FullConfigType) {
     if (!fullConfig.settings["app:dismissarchitecturewarning"] && app.runningUnderARM64Translation) {

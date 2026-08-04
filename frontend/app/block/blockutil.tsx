@@ -14,7 +14,7 @@ export const NumActiveConnColors = 8;
 
 export function blockViewToIcon(view: string): string {
     if (view == "term") {
-        return "terminal";
+        return "ban";
     }
     if (view == "preview") {
         return "file";
@@ -23,7 +23,7 @@ export function blockViewToIcon(view: string): string {
         return "globe";
     }
     if (view == "waveai") {
-        return "sparkles";
+        return "ban";
     }
     if (view == "help") {
         return "circle-question";
@@ -39,7 +39,7 @@ export function blockViewToName(view: string): string {
         return "（无视图）";
     }
     if (view == "term") {
-        return "终端";
+        return "已移除的终端";
     }
     if (view == "preview") {
         return "文件";
@@ -48,7 +48,7 @@ export function blockViewToName(view: string): string {
         return "网页";
     }
     if (view == "waveai") {
-        return "AI";
+        return "已移除的 AI";
     }
     if (view == "help") {
         return "帮助";

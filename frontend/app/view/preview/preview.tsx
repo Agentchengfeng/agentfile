@@ -12,10 +12,9 @@ import { createBlockAtRightmost, getApi, globalStore, openLink } from "@/store/g
 import { normalizeDirectoryWatchPath } from "@/util/directorywatchutil";
 import { fireAndForget, isBlank, isLocalConnName, jotaiLoadableValue, makeConnRoute } from "@/util/util";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { CSVView } from "./csvview";
 import { DirectoryPreview } from "./preview-directory";
-import { CodeEditPreview } from "./preview-edit";
 import { ErrorOverlay } from "./preview-error-overlay";
 import { type PreviewModel } from "./preview-model";
 import { StreamingPreview } from "./preview-streaming";
@@ -27,9 +26,13 @@ export type SpecializedViewProps = {
 
 const FileRefreshFallbackIntervalMs = 1500;
 
+const LazyCodeEditPreview = lazy(async () => {
+    const mod = await import("./preview-edit");
+    return { default: mod.CodeEditPreview };
+});
+
 const SpecializedViewMap: { [view: string]: ({ model }: SpecializedViewProps) => React.JSX.Element } = {
     streaming: StreamingPreview,
-    codeedit: CodeEditPreview,
     markdown: MarkdownFilePreview,
     html: HtmlFilePreview,
     csv: CSVViewPreview,
@@ -52,8 +55,7 @@ function canPreview(mimeType: string): boolean {
 
 function CSVViewPreview({ model, parentRef }: SpecializedViewProps) {
     const fileContent = useAtomValue(model.fileContent);
-    const fileName = useAtomValue(model.statFilePath);
-    return <CSVView parentRef={parentRef} readonly={true} content={fileContent} filename={fileName} />;
+    return <CSVView parentRef={parentRef} content={fileContent} />;
 }
 
 function MarkdownFilePreview({ model }: SpecializedViewProps) {
@@ -478,6 +480,13 @@ const SpecializedView = memo(({ parentRef, model }: SpecializedViewProps) => {
     }
     if (specializedView.errorStr != null) {
         return <CenteredDiv>{specializedView.errorStr}</CenteredDiv>;
+    }
+    if (specializedView.specializedView === "codeedit") {
+        return (
+            <Suspense fallback={<CenteredDiv>加载编辑器...</CenteredDiv>}>
+                <LazyCodeEditPreview key={path} model={model} parentRef={parentRef} />
+            </Suspense>
+        );
     }
     const SpecializedViewComponent = SpecializedViewMap[specializedView.specializedView];
     if (!SpecializedViewComponent) {

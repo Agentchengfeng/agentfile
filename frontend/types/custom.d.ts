@@ -10,9 +10,7 @@ declare global {
         uiContext: jotai.Atom<UIContext>; // driven from windowId, tabId
         workspace: jotai.Atom<Workspace>; // driven from WOS
         fullConfigAtom: jotai.PrimitiveAtom<FullConfigType>; // driven from WOS, settings -- updated via WebSocket
-        waveaiModeConfigAtom: jotai.PrimitiveAtom<Record<string, AIModeConfigType>>; // resolved AI mode configs -- updated via WebSocket
         settingsAtom: jotai.Atom<SettingsType>; // derrived from fullConfig
-        hasCustomAIPresetsAtom: jotai.Atom<boolean>; // derived from fullConfig
         staticTabId: jotai.Atom<string>;
         isFullScreen: jotai.PrimitiveAtom<boolean>;
         zoomFactorAtom: jotai.PrimitiveAtom<number>;
@@ -26,7 +24,6 @@ declare global {
         notifications: jotai.PrimitiveAtom<NotificationType[]>;
         notificationPopoverMode: jotai.PrimitiveAtom<boolean>;
         reinitVersion: jotai.PrimitiveAtom<number>;
-        waveAIRateLimitInfoAtom: jotai.PrimitiveAtom<RateLimitInfo>;
     };
 
     type WritableWaveObjectAtom<T extends WaveObj> = jotai.WritableAtom<T, [value: T], void>;
@@ -79,32 +76,7 @@ declare global {
         data64: string;
     };
 
-    type DirectoryOpenTarget = "finder" | "terminal";
-    type ExternalTerminalApp =
-        | "auto"
-        | "terminal"
-        | "ghostty"
-        | "iterm2"
-        | "cmux"
-        | "warp"
-        | "wezterm"
-        | "kitty"
-        | "alacritty"
-        | "rio"
-        | "hyper"
-        | "tabby"
-        | "windows-terminal"
-        | "powershell"
-        | "pwsh"
-        | "cmd"
-        | "git-bash";
-    type ExternalTerminalAppInfo = {
-        value: Exclude<ExternalTerminalApp, "auto">;
-        label: string;
-        available: boolean;
-        supported: boolean;
-        reason?: string;
-    };
+    type DirectoryOpenTarget = "finder";
 
     type ElectronApi = {
         getAuthKey(): string; // get-auth-key
@@ -136,7 +108,6 @@ declare global {
         getUpdaterChannel: () => string; // get-updater-channel
         installAppUpdate: () => void; // install-app-update
         onMenuItemAbout: (callback: () => void) => void; // menu-item-about
-        onMenuItemSettings: (callback: () => void) => void; // menu-item-settings
         onMenuItemNewFolderWindow: (callback: () => void) => void; // menu-item-new-folder-window
         updateWindowControlsOverlay: (rect: Dimensions) => void; // update-window-controls-overlay
         onReinjectKey: (callback: (waveEvent: WaveKeyboardEvent) => void) => void; // reinject-key
@@ -155,10 +126,8 @@ declare global {
         sendLog: (log: string) => void; // fe-log
         onQuicklook: (filePath: string) => void; // quicklook
         openNativePath(filePath: string): void; // open-native-path
-        openExternalTerminal(cwd: string, connection?: string): void; // open-external-terminal
         openDirectoryTarget(target: DirectoryOpenTarget, cwd: string, connection?: string): void; // open-directory-target
         listDirectoryOpenTargets(connection?: string): Promise<DirectoryOpenTarget[]>; // list-directory-open-targets
-        listExternalTerminalApps(): Promise<ExternalTerminalAppInfo[]>; // list-external-terminal-apps
         openFileInBrowser(filePath: string): void; // open-file-in-browser
         showItemInFolder(filePath: string): void; // show-item-in-folder
         writeClipboardText(text: string): Promise<void>; // write-clipboard-text
@@ -167,7 +136,6 @@ declare global {
         readClipboardImage(): Promise<ClipboardImageData | null>; // read-clipboard-image
         captureScreenshot(rect: Electron.Rectangle): Promise<string>; // capture-screenshot
         setKeyboardChordMode: () => void; // set-keyboard-chord-mode
-        incrementTermCommands: () => void; // increment-term-commands
         nativePaste: () => void; // native-paste
         doRefresh: () => void; // do-refresh
     };
@@ -335,7 +303,6 @@ declare global {
         // The type of view, used for identifying and rendering the appropriate component.
         viewType: string;
 
-        useTermHeader?: jotai.Atom<boolean>;
 
         hideViewName?: jotai.Atom<boolean>;
 
@@ -348,7 +315,6 @@ declare global {
         // Optional header text or elements for the view.
         viewText?: jotai.Atom<string | HeaderElem[]>;
 
-        termDurableStatus?: jotai.Atom<BlockJobStatusData | null>;
 
         // Icon button displayed before the title in the header.
         preIconButton?: jotai.Atom<IconButtonDecl>;
@@ -377,7 +343,6 @@ declare global {
         viewComponent: ViewComponent<ViewModel>;
 
         // Function to determine if this is a basic terminal block.
-        isBasicTerm?: (getFn: jotai.Getter) => boolean;
 
         // Returns menu items for the settings dropdown.
         getSettingsMenuItems?: () => ContextMenuItem[];
@@ -541,7 +506,6 @@ declare global {
               previewurl?: string;
           };
 
-    type AIModeConfigWithMode = { mode: string } & AIModeConfigType;
 }
 
 export {};

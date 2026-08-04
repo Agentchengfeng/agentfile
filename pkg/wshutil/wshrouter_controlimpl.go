@@ -11,9 +11,7 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/baseds"
 	"github.com/wavetermdev/waveterm/pkg/util/shellutil"
 	"github.com/wavetermdev/waveterm/pkg/util/utilfn"
-	"github.com/wavetermdev/waveterm/pkg/waveobj"
 	"github.com/wavetermdev/waveterm/pkg/wshrpc"
-	"github.com/wavetermdev/waveterm/pkg/wstore"
 )
 
 type WshRouterControlImpl struct {
@@ -212,81 +210,6 @@ func (impl *WshRouterControlImpl) AuthenticateTokenCommand(ctx context.Context, 
 	impl.Router.bindRoute(linkId, rtnData.RouteId, true)
 
 	return rtnData, nil
-}
-
-func (impl *WshRouterControlImpl) AuthenticateJobManagerVerifyCommand(ctx context.Context, data wshrpc.CommandAuthenticateJobManagerData) error {
-	if !impl.Router.IsRootRouter() {
-		return fmt.Errorf("authenticatejobmanagerverify can only be called on root router")
-	}
-
-	if data.JobId == "" {
-		return fmt.Errorf("no jobid in authenticatejobmanager message")
-	}
-	if data.JobAuthToken == "" {
-		return fmt.Errorf("no jobauthtoken in authenticatejobmanager message")
-	}
-
-	job, err := wstore.DBMustGet[*waveobj.Job](ctx, data.JobId)
-	if err != nil {
-		log.Printf("wshrouter authenticate-jobmanager-verify error jobid=%q: failed to get job: %v", data.JobId, err)
-		return fmt.Errorf("failed to get job: %w", err)
-	}
-
-	if job.JobAuthToken != data.JobAuthToken {
-		log.Printf("wshrouter authenticate-jobmanager-verify error jobid=%q: invalid jobauthtoken", data.JobId)
-		return fmt.Errorf("invalid jobauthtoken")
-	}
-
-	log.Printf("wshrouter authenticate-jobmanager-verify success jobid=%q", data.JobId)
-	return nil
-}
-
-func (impl *WshRouterControlImpl) AuthenticateJobManagerCommand(ctx context.Context, data wshrpc.CommandAuthenticateJobManagerData) error {
-	handler := GetRpcResponseHandlerFromContext(ctx)
-	if handler == nil {
-		return fmt.Errorf("no response handler in context")
-	}
-	linkId := handler.GetIngressLinkId()
-	if linkId == baseds.NoLinkId {
-		return fmt.Errorf("no ingress link found")
-	}
-
-	if data.JobId == "" {
-		return fmt.Errorf("no jobid in authenticatejobmanager message")
-	}
-	if data.JobAuthToken == "" {
-		return fmt.Errorf("no jobauthtoken in authenticatejobmanager message")
-	}
-
-	if impl.Router.IsRootRouter() {
-		job, err := wstore.DBMustGet[*waveobj.Job](ctx, data.JobId)
-		if err != nil {
-			log.Printf("wshrouter authenticate-jobmanager error linkid=%d jobid=%q: failed to get job: %v", linkId, data.JobId, err)
-			return fmt.Errorf("failed to get job: %w", err)
-		}
-
-		if job.JobAuthToken != data.JobAuthToken {
-			log.Printf("wshrouter authenticate-jobmanager error linkid=%d jobid=%q: invalid jobauthtoken", linkId, data.JobId)
-			return fmt.Errorf("invalid jobauthtoken")
-		}
-	} else {
-		wshRpc := GetWshRpcFromContext(ctx)
-		if wshRpc == nil {
-			return fmt.Errorf("no wshrpc in context")
-		}
-		_, err := wshRpc.SendRpcRequest(wshrpc.Command_AuthenticateJobManagerVerify, data, &wshrpc.RpcOpts{Route: ControlRootRoute})
-		if err != nil {
-			log.Printf("wshrouter authenticate-jobmanager error linkid=%d jobid=%q: failed to verify job auth token: %v", linkId, data.JobId, err)
-			return fmt.Errorf("failed to verify job auth token: %w", err)
-		}
-	}
-
-	routeId := MakeJobRouteId(data.JobId)
-	log.Printf("wshrouter authenticate-jobmanager success linkid=%d jobid=%q routeid=%q", linkId, data.JobId, routeId)
-	impl.Router.trustLink(linkId, LinkKind_Leaf)
-	impl.Router.bindRoute(linkId, routeId, true)
-
-	return nil
 }
 
 func validateRpcContextFromAuth(newCtx *wshrpc.RpcContext) (string, error) {

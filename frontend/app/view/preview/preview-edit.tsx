@@ -11,7 +11,6 @@ import { adaptFromReactOrNativeKeyEvent, checkKeyPressed } from "@/util/keyutil"
 import { fireAndForget } from "@/util/util";
 import base64 from "base64-js";
 import { useAtomValue, useSetAtom } from "jotai";
-import * as monaco from "monaco-editor";
 import type * as MonacoTypes from "monaco-editor";
 import { useEffect, useRef } from "react";
 import { getPreviewModelEditorViewState, setPreviewModelEditorViewState } from "./preview-model";
@@ -42,6 +41,7 @@ export const shellFileMap: Record<string, string> = {
 };
 
 const AutoSaveDelayMs = 150;
+type MonacoApi = typeof import("monaco-editor");
 
 function joinPath(baseDir: string, childPath: string): string {
     const normalizedBase = baseDir === "/" ? "/" : baseDir.replace(/\/+$/, "");
@@ -159,7 +159,7 @@ function CodeEditPane({ model }: { model: SpecializedViewProps["model"] }) {
         };
     }, [fileInfo?.notfound, fileInfo?.readonly, model, newFileContent]);
 
-    function onMount(editor: MonacoTypes.editor.IStandaloneCodeEditor, monacoApi: typeof monaco): () => void {
+    function onMount(editor: MonacoTypes.editor.IStandaloneCodeEditor, _monacoApi: MonacoApi): () => void {
         model.monacoRef.current = editor;
         const savedViewState = getPreviewModelEditorViewState(model, fileName);
         if (savedViewState != null) {

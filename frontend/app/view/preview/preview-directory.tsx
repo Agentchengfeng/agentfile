@@ -413,13 +413,6 @@ function DirectoryTree({
         setSearchQuery("");
         setSearchOpen(false);
     }, []);
-    const openTerminalHere = useCallback(() => {
-        if (!dirPath) {
-            return;
-        }
-        getApi().openDirectoryTarget("terminal", dirPath, connection);
-    }, [connection, dirPath]);
-
     useEffect(() => {
         if (!searchOpen) {
             return;
@@ -551,7 +544,7 @@ function DirectoryTree({
     }, [autoRefreshRequest, dirPath, expandedPaths, homeDir, refreshCachedDirectory]);
 
     useEffect(() => {
-        if (!dirPath) {
+        if (!dirPath || isLocalConnName(connection)) {
             return;
         }
         const intervalId = window.setInterval(() => {
@@ -574,7 +567,7 @@ function DirectoryTree({
         return () => {
             window.clearInterval(intervalId);
         };
-    }, [dirPath, reconcileCachedDirectory]);
+    }, [connection, dirPath, reconcileCachedDirectory]);
 
     // Subscribe to directory watch for expanded subdirectories
     const watchedExpandedRef = useRef<Set<string>>(new Set());
@@ -1797,13 +1790,6 @@ function DirectoryTree({
                     </button>
                     <button
                         className="dir-tree-control-button"
-                        onClick={openTerminalHere}
-                        title="在此处打开终端"
-                    >
-                        <i className="fa fa-terminal" />
-                    </button>
-                    <button
-                        className="dir-tree-control-button"
                         onClick={() => startNewItem(false)}
                         title="新建文件"
                     >
@@ -2071,7 +2057,7 @@ function TreeRow({
             if (!e.dataTransfer || item.name === ".." || !item.path) {
                 return;
             }
-            // Prefer shell-escaped text so dropping into terminals inserts a runnable path.
+            // Use shell-escaped text so file paths paste safely into external applications.
             e.dataTransfer.setData("text/plain", shellQuote([item.path]));
             const isPosixPath = item.path.startsWith("/");
             const isWindowsPath = /^[a-zA-Z]:[\\/]/.test(item.path);
@@ -2443,7 +2429,7 @@ function DirectoryPreview({ model }: DirectoryPreviewProps) {
     );
 
     useEffect(() => {
-        if (!dirPath) {
+        if (!dirPath || isLocalConnName(connection)) {
             return;
         }
         const intervalId = window.setInterval(() => {
@@ -2469,7 +2455,7 @@ function DirectoryPreview({ model }: DirectoryPreviewProps) {
         return () => {
             window.clearInterval(intervalId);
         };
-    }, [dirPath, readRootDirectoryEntries]);
+    }, [connection, dirPath, readRootDirectoryEntries]);
 
     const filteredData = useMemo(
         () =>

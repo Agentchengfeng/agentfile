@@ -20,8 +20,8 @@ import (
 var (
 	rootCmd = &cobra.Command{
 		Use:          "wsh",
-		Short:        "CLI tool to control Wave Terminal",
-		Long:         `wsh is a small utility that lets you do cool things with Wave Terminal, right from the command line`,
+		Short:        "CLI tool to control Agentfile",
+		Long:         `wsh is a small utility for Agentfile file, connection, and automation workflows.`,
 		SilenceUsage: true,
 	}
 )

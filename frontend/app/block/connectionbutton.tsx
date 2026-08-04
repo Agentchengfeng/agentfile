@@ -12,12 +12,11 @@ import DotsSvg from "../asset/dots-anim-4.svg";
 interface ConnectionButtonProps {
     connection: string;
     changeConnModalAtom: jotai.PrimitiveAtom<boolean>;
-    isTerminalBlock?: boolean;
 }
 
 export const ConnectionButton = React.memo(
     React.forwardRef<HTMLDivElement, ConnectionButtonProps>(
-        ({ connection, changeConnModalAtom, isTerminalBlock }: ConnectionButtonProps, ref) => {
+        ({ connection, changeConnModalAtom }: ConnectionButtonProps, ref) => {
             const [connModalOpen, setConnModalOpen] = jotai.useAtom(changeConnModalAtom);
             const isLocal = util.isLocalConnName(connection);
             const connStatusAtom = getConnStatusAtom(connection);
@@ -44,10 +43,6 @@ export const ConnectionButton = React.memo(
                     titleText = "已连接到本机";
                     if (localName) {
                         titleText += ` (${localName})`;
-                    }
-                    if (isTerminalBlock) {
-                        connDisplayName = localName;
-                        extraDisplayNameClassName = "text-muted group-hover:text-secondary";
                     }
                 }
                 connIconElem = (

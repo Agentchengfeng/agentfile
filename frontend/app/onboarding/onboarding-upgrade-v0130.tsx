@@ -7,7 +7,7 @@ const UpgradeOnboardingModal_v0_13_0_Content = () => {
             <div className="text-secondary leading-relaxed">
                 <p className="mb-0">
                     Wave v0.13 brings local AI support, bring-your-own-key (BYOK), a redesigned configuration system,
-                    and improved terminal functionality.
+                    and improved file workspace functionality.
                 </p>
             </div>
 
@@ -64,21 +64,20 @@ const UpgradeOnboardingModal_v0_13_0_Content = () => {
 
             <div className="flex w-full items-start gap-4">
                 <div className="flex-shrink-0">
-                    <i className="text-[24px] text-accent fa-solid fa-terminal"></i>
+                    <i className="text-[24px] text-accent fa-solid fa-folder-tree"></i>
                 </div>
                 <div className="flex flex-col items-start gap-2 flex-1">
-                    <div className="text-foreground text-base font-semibold leading-[18px]">Terminal Updates</div>
+                    <div className="text-foreground text-base font-semibold leading-[18px]">File Workspace Updates</div>
                     <div className="text-secondary leading-5">
                         <ul className="list-disc list-outside space-y-1 pl-5">
                             <li>
-                                <strong>Bracketed Paste Mode</strong> - Enabled by default for better multi-line paste
-                                behavior
+                                <strong>Improved Paste Handling</strong> - Better multi-line text paste behavior
                             </li>
                             <li>
                                 <strong>Windows Paste Fix</strong> - Ctrl+V now works as standard paste on Windows
                             </li>
                             <li>
-                                <strong>SSH Password Storage</strong> - Store SSH passwords in Wave's secret store
+                                <strong>SSH Password Storage</strong> - Store SSH credentials in Wave's secret store
                             </li>
                         </ul>
                     </div>

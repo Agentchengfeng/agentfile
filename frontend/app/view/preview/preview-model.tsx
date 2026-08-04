@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BlockNodeModel } from "@/app/block/blocktypes";
-import type { TabModel } from "@/app/store/tab-model";
 import { ContextMenuModel } from "@/app/store/contextmenu";
+import type { TabModel } from "@/app/store/tab-model";
 import { RpcApi } from "@/app/store/wshclientapi";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import {
@@ -18,7 +18,14 @@ import * as services from "@/store/services";
 import * as WOS from "@/store/wos";
 import { goHistory, goHistoryBack, goHistoryForward } from "@/util/historyutil";
 import { checkKeyPressed } from "@/util/keyutil";
-import { base64ToString, fireAndForget, isBlank, isLocalConnName, jotaiLoadableValue, stringToBase64 } from "@/util/util";
+import {
+    base64ToString,
+    fireAndForget,
+    isBlank,
+    isLocalConnName,
+    jotaiLoadableValue,
+    stringToBase64,
+} from "@/util/util";
 import { formatRemoteUri } from "@/util/waveutil";
 import clsx from "clsx";
 import { Atom, atom, Getter, PrimitiveAtom, WritableAtom } from "jotai";
@@ -49,6 +56,27 @@ function makeDirectoryBookmarkLabel(path: string): string {
 
 const MaxFileSize = 1024 * 1024 * 10; // 10MB
 const MaxCSVSize = 1024 * 1024 * 1; // 1MB
+const PreviewViewStateCacheLimit = 40;
+
+function setBoundedPreviewState<T>(cache: Map<string, T>, path: string, value: T) {
+    cache.delete(path);
+    cache.set(path, value);
+    while (cache.size > PreviewViewStateCacheLimit) {
+        const oldestPath = cache.keys().next().value;
+        if (oldestPath == null) {
+            return;
+        }
+        cache.delete(oldestPath);
+    }
+}
+
+function getPreviewState<T>(cache: Map<string, T>, path: string): T | undefined {
+    const value = cache.get(path);
+    if (value !== undefined) {
+        setBoundedPreviewState(cache, path, value);
+    }
+    return value;
+}
 const SelfWriteRefreshIgnoreMs = 1500;
 
 type PreviewStateCarrier = {
@@ -151,7 +179,11 @@ export function getPreviewModelScrollTop(model: PreviewStateCarrier, path?: stri
     return carrier.lastPreviewScrollTop;
 }
 
-export function setPreviewModelScrollTop(model: PreviewStateCarrier, path: string | null | undefined, scrollTop: number) {
+export function setPreviewModelScrollTop(
+    model: PreviewStateCarrier,
+    path: string | null | undefined,
+    scrollTop: number
+) {
     if (!Number.isFinite(scrollTop)) {
         return;
     }
@@ -352,7 +384,9 @@ export class PreviewModel implements ViewModel {
                     click: (e: React.MouseEvent<any>) => {
                         const loadableFileInfo = get(this.loadableFileInfo);
                         const currentPath =
-                            (loadableFileInfo.state == "hasData" ? loadableFileInfo.data?.path : get(this.metaFilePath)) ?? "";
+                            (loadableFileInfo.state == "hasData"
+                                ? loadableFileInfo.data?.path
+                                : get(this.metaFilePath)) ?? "";
                         if (isBlank(currentPath)) {
                             return;
                         }
@@ -378,13 +412,11 @@ export class PreviewModel implements ViewModel {
                             });
                         }
                         menuItems.push({
-                            label: "在终端中打开",
-                            click: () => getApi().openDirectoryTarget("terminal", currentPath, connection),
-                        });
-                        menuItems.push({
                             label: "添加到书签",
                             click: () =>
-                                fireAndForget(() => this.addBookmark(currentPath, makeDirectoryBookmarkLabel(currentPath))),
+                                fireAndForget(() =>
+                                    this.addBookmark(currentPath, makeDirectoryBookmarkLabel(currentPath))
+                                ),
                         });
 
                         // Add default bookmarks section
@@ -703,7 +735,7 @@ export class PreviewModel implements ViewModel {
     getEditorViewState(path?: string | null): MonacoTypes.editor.ICodeEditorViewState | null {
         const normalizedPath = this.normalizeViewStatePath(path);
         if (normalizedPath && this.editorViewStates.has(normalizedPath)) {
-            return this.editorViewStates.get(normalizedPath) ?? null;
+            return getPreviewState(this.editorViewStates, normalizedPath) ?? null;
         }
         return this.lastEditorViewState;
     }
@@ -714,13 +746,13 @@ export class PreviewModel implements ViewModel {
         if (!normalizedPath) {
             return;
         }
-        this.editorViewStates.set(normalizedPath, viewState);
+        setBoundedPreviewState(this.editorViewStates, normalizedPath, viewState);
     }
 
     getPreviewScrollTop(path?: string | null): number {
         const normalizedPath = this.normalizeViewStatePath(path);
         if (normalizedPath && this.previewScrollTops.has(normalizedPath)) {
-            return this.previewScrollTops.get(normalizedPath) ?? 0;
+            return getPreviewState(this.previewScrollTops, normalizedPath) ?? 0;
         }
         return this.lastPreviewScrollTop;
     }
@@ -734,7 +766,7 @@ export class PreviewModel implements ViewModel {
         if (!normalizedPath) {
             return;
         }
-        this.previewScrollTops.set(normalizedPath, scrollTop);
+        setBoundedPreviewState(this.previewScrollTops, normalizedPath, scrollTop);
     }
 
     markSelfWrite(dirPath: string, fileName: string) {
@@ -1073,15 +1105,17 @@ export class PreviewModel implements ViewModel {
                 globalStore.set(this.fileContentSaved, latestContent);
             }
             globalStore.set(this.errorMsgAtom, null);
-        })().catch((e) => {
-            const errorStatus: ErrorMsg = {
-                status: "文件读取失败",
-                text: `${e}`,
-            };
-            globalStore.set(this.errorMsgAtom, errorStatus);
-        }).finally(() => {
-            this.fileRefreshPromise = null;
-        });
+        })()
+            .catch((e) => {
+                const errorStatus: ErrorMsg = {
+                    status: "文件读取失败",
+                    text: `${e}`,
+                };
+                globalStore.set(this.errorMsgAtom, errorStatus);
+            })
+            .finally(() => {
+                this.fileRefreshPromise = null;
+            });
         return this.fileRefreshPromise;
     }
 

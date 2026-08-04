@@ -81,7 +81,7 @@ const AboutModal = ({}: AboutModalProps) => {
                 <div className="items-center gap-4 self-stretch w-full text-center">
                     &copy; {currentDate.getFullYear()} Ceeon and Agentfile contributors.
                     <br />
-                    Based on Wave Terminal by Command Line Inc.
+                    Based on the Wave codebase by Command Line Inc.
                 </div>
             </div>
         </Modal>

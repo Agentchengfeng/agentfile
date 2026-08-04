@@ -12,7 +12,7 @@ import (
 )
 
 // special I/O wrappers for wshrpc
-// * terminal (wrap with OSC codes)
+// * OSC transport (wrap with OSC codes)
 // * stream (json lines)
 // * websocket (json packets)
 

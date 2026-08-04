@@ -6,10 +6,10 @@ import { createContentBlockPlugin } from "@/app/element/markdown-contentblock-pl
 import {
     DefaultAppleStyleSettings,
     formatMarkdownFrontmatterValue,
-    MarkdownContentBlockType,
-    parseMarkdownFrontmatter,
     getMarkdownRenderProfile,
+    MarkdownContentBlockType,
     type MarkdownRenderProfile,
+    parseMarkdownFrontmatter,
     preprocessMarkdown,
     resolveRemoteFile,
     resolveRemoteFileInfo,
@@ -17,20 +17,19 @@ import {
     transformBlocks,
 } from "@/app/element/markdown-util";
 import remarkMermaidToTag from "@/app/element/remark-mermaid-to-tag";
-import { boundNumber, useAtomValueSafe, cn } from "@/util/util";
+import { boundNumber, cn, useAtomValueSafe } from "@/util/util";
 import clsx from "clsx";
 import { Atom } from "jotai";
 import { OverlayScrollbarsComponent, OverlayScrollbarsComponentRef } from "overlayscrollbars-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown, { Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
-import RemarkFlexibleToc, { TocItem } from "remark-flexible-toc";
 import remarkBreaks from "remark-breaks";
+import RemarkFlexibleToc, { TocItem } from "remark-flexible-toc";
 import remarkGfm from "remark-gfm";
-import React from "react";
 import { createBlockAtRightmost, openLink } from "../store/global";
 import { IconButton } from "./iconbutton";
 import "./markdown.scss";
@@ -419,7 +418,16 @@ const MarkdownImg = ({
         return <span>{resolvedStr}</span>;
     }
     if (resolvedSrc != null) {
-        const imageElem = <img {...props} src={resolvedSrc} srcSet={resolvedSrcSet} className={clsx(props.className)} />;
+        const imageElem = (
+            <img
+                {...props}
+                src={resolvedSrc}
+                srcSet={resolvedSrcSet}
+                className={clsx(props.className)}
+                loading={props.loading ?? "lazy"}
+                decoding={props.decoding ?? "async"}
+            />
+        );
         if (appleStyle) {
             return <figure className="apple-style-figure">{imageElem}</figure>;
         }
@@ -454,7 +462,9 @@ const FrontmatterCard = ({
     frontmatter: Record<string, unknown>;
     appleStyle: boolean;
 }) => {
-    const entries = Object.entries(frontmatter).filter(([, value]) => value != null && formatMarkdownFrontmatterValue(value).trim());
+    const entries = Object.entries(frontmatter).filter(
+        ([, value]) => value != null && formatMarkdownFrontmatterValue(value).trim()
+    );
     if (entries.length === 0) {
         return null;
     }
@@ -592,7 +602,9 @@ const Markdown = ({
         a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
             <Link props={props} setFocusedHeading={setFocusedHeading} resolveOpts={resolveOpts} />
         ),
-        p: (props: React.HTMLAttributes<HTMLParagraphElement>) => <Paragraph props={props as any} appleStyle={appleStyle} />,
+        p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
+            <Paragraph props={props as any} appleStyle={appleStyle} />
+        ),
         h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => <Heading props={props} hnum={1} />,
         h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => <Heading props={props} hnum={2} />,
         h3: (props: React.HTMLAttributes<HTMLHeadingElement>) => <Heading props={props} hnum={3} />,

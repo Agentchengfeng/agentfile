@@ -20,7 +20,7 @@ See [AGENTFILE-CHANGELOG.md](./AGENTFILE-CHANGELOG.md) for the running modificat
 - VSCode-style tree file browser with drag-and-drop move.
 - Removed AI button from the tab bar.
 - Block rename functionality.
-- Data isolation from the original Wave directories using `waveterm2` / `waveterm2-dev`.
+- Agentfile-owned data and config directories named `Agentfile`, shared by development and packaged builds.
 - Project-level development skill for agents at [.claude/skills/agentfile-dev/SKILL.md](./.claude/skills/agentfile-dev/SKILL.md).
 
 ## Open Source License And Attribution
@@ -135,13 +135,13 @@ rm -rf dist make && task build:server && task package
 
 ## Data And Logs
 
-Development data is isolated from other Wave/Agentfile installs:
+Development and packaged builds share the same Agentfile data:
 
-- macOS data: `~/Library/Application Support/waveterm2-dev`
-- macOS config: `~/.config/waveterm2-dev`
+- macOS data: `~/Library/Application Support/Agentfile`
+- macOS config: `~/.config/Agentfile`
 - Log file: `waveapp.log` inside the data directory
 
-Do not clear development data unless the task explicitly asks for a reset.
+Do not clear Agentfile data unless the task explicitly asks for a reset.
 
 ## Upstream Links
 

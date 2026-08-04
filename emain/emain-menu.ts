@@ -28,7 +28,7 @@ function getWindowWebContents(window: electron.BaseWindow): electron.WebContents
     if (window == null) {
         return null;
     }
-    // Check BrowserWindow first (for Tsunami Builder windows)
+    // Check BrowserWindow first.
     if (window instanceof electron.BrowserWindow) {
         return window.webContents;
     }
@@ -158,13 +158,6 @@ function makeAppMenuItems(webContents: electron.WebContents): Electron.MenuItemC
             label: "关于 Agentfile",
             click: (_, window) => {
                 (getWindowWebContents(window) ?? webContents)?.send("menu-item-about");
-            },
-        },
-        {
-            label: "设置...",
-            accelerator: "CommandOrControl+,",
-            click: (_, window) => {
-                (getWindowWebContents(window) ?? webContents)?.send("menu-item-settings");
             },
         },
         {

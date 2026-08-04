@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -19,7 +20,6 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/util/utilfn"
 	"github.com/wavetermdev/waveterm/pkg/wshrpc"
 	"github.com/wavetermdev/waveterm/pkg/wshrpc/wshclient"
-	"golang.org/x/term"
 )
 
 const (
@@ -56,8 +56,8 @@ var fileCmd = &cobra.Command{
 	Short: "manage files across local and remote systems",
 	Long: `Manage files across local and remote systems.
     
-Wave Terminal is capable of managing files from remote SSH hosts and your local
-computer. Files are addressed via URIs.` + UriHelpText}
+Agentfile manages files from remote SSH hosts and your local computer. Files are
+addressed via URIs.` + UriHelpText}
 
 var fileTimeout int64
 
@@ -415,9 +415,8 @@ func fileMvRun(cmd *cobra.Command, args []string) error {
 
 func filePrintColumns(filesChan <-chan wshrpc.RespOrErrorUnion[wshrpc.CommandRemoteListEntriesRtnData]) error {
 	width := 80
-	w, _, err := term.GetSize(int(os.Stdout.Fd()))
-	if err == nil {
-		width = w
+	if envWidth, err := strconv.Atoi(os.Getenv("COLUMNS")); err == nil && envWidth > 0 {
+		width = envWidth
 	}
 
 	var allNames []string

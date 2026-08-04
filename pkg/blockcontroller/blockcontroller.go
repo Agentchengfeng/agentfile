@@ -9,28 +9,15 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/wavetermdev/waveterm/pkg/blocklogger"
 	"github.com/wavetermdev/waveterm/pkg/filestore"
-	"github.com/wavetermdev/waveterm/pkg/jobcontroller"
-	"github.com/wavetermdev/waveterm/pkg/remote"
-	"github.com/wavetermdev/waveterm/pkg/remote/conncontroller"
-	"github.com/wavetermdev/waveterm/pkg/util/shellutil"
 	"github.com/wavetermdev/waveterm/pkg/wavebase"
 	"github.com/wavetermdev/waveterm/pkg/waveobj"
 	"github.com/wavetermdev/waveterm/pkg/wps"
-	"github.com/wavetermdev/waveterm/pkg/wslconn"
 	"github.com/wavetermdev/waveterm/pkg/wstore"
-)
-
-const (
-	BlockController_Shell   = "shell"
-	BlockController_Cmd     = "cmd"
-	BlockController_Tsunami = "tsunami"
 )
 
 const (
@@ -40,7 +27,6 @@ const (
 )
 
 const (
-	DefaultTermMaxFileSize = 256 * 1024
 	DefaultHtmlMaxFileSize = 256 * 1024
 	MaxInitScriptSize      = 50 * 1024
 )
@@ -60,7 +46,6 @@ type BlockControllerRuntimeStatus struct {
 	ShellProcStatus   string `json:"shellprocstatus,omitempty"`
 	ShellProcConnName string `json:"shellprocconnname,omitempty"`
 	ShellProcExitCode int    `json:"shellprocexitcode"`
-	TsunamiPort       int    `json:"tsunamiport,omitempty"`
 }
 
 // Controller interface that all block controllers must implement
@@ -143,51 +128,11 @@ func ResyncController(ctx context.Context, tabId string, blockId string, rtOpts 
 		return nil
 	}
 
-	// Determine if we should use DurableShellController vs ShellController
-	connName := blockData.Meta.GetString(waveobj.MetaKey_Connection, "")
-	shouldUseDurableShellController := jobcontroller.IsBlockTermDurable(blockData) && controllerName == BlockController_Shell
-
-	// Check if we need to morph controller type
-	if existing != nil {
-		existingStatus := existing.GetRuntimeStatus()
-		needsReplace := false
-
-		switch existing.(type) {
-		case *ShellController:
-			if controllerName != BlockController_Shell && controllerName != BlockController_Cmd {
-				needsReplace = true
-			} else if shouldUseDurableShellController {
-				needsReplace = true
-			}
-		case *DurableShellController:
-			if !shouldUseDurableShellController {
-				needsReplace = true
-			}
-		case *TsunamiController:
-			if controllerName != BlockController_Tsunami {
-				needsReplace = true
-			}
-		}
-
-		if needsReplace {
-			log.Printf("stopping blockcontroller %s due to controller type change\n", blockId)
+	if controllerName == "shell" || controllerName == "cmd" {
+		if existing != nil {
 			DestroyBlockController(blockId)
-			time.Sleep(100 * time.Millisecond)
-			existing = nil
 		}
-
-		// For shell/cmd, check if connection changed (but not for job controller)
-		if !needsReplace && (controllerName == BlockController_Shell || controllerName == BlockController_Cmd) {
-			if _, isShellController := existing.(*ShellController); isShellController {
-				// Check if connection changed, including between different local connections
-				if existingStatus.ShellProcStatus == Status_Running && existingStatus.ShellProcConnName != connName {
-					log.Printf("stopping blockcontroller %s due to conn change (from %q to %q)\n", blockId, existingStatus.ShellProcConnName, connName)
-					DestroyBlockController(blockId)
-					time.Sleep(100 * time.Millisecond)
-					existing = nil
-				}
-			}
-		}
+		return fmt.Errorf("terminal controllers have been removed")
 	}
 
 	// Force restart if requested
@@ -213,40 +158,12 @@ func ResyncController(ctx context.Context, tabId string, blockId string, rtOpts 
 	if existing != nil {
 		controller = existing
 	} else {
-		// Create new controller based on type
-		switch controllerName {
-		case BlockController_Shell, BlockController_Cmd:
-			if shouldUseDurableShellController {
-				controller = MakeDurableShellController(tabId, blockId, controllerName)
-			} else {
-				controller = MakeShellController(tabId, blockId, controllerName)
-			}
-			registerController(blockId, controller)
-
-		case BlockController_Tsunami:
-			controller = MakeTsunamiController(tabId, blockId)
-			registerController(blockId, controller)
-
-		default:
-			return fmt.Errorf("unknown controller type %q", controllerName)
-		}
+		return fmt.Errorf("controller type %q has been removed", controllerName)
 	}
 
 	// Check if we need to start/restart
 	status := controller.GetRuntimeStatus()
 	if status.ShellProcStatus == Status_Init {
-		// For shell/cmd, check connection status first (for non-local connections)
-		if controllerName == BlockController_Shell || controllerName == BlockController_Cmd {
-			connName := blockData.Meta.GetString(waveobj.MetaKey_Connection, "")
-			if !conncontroller.IsLocalConnName(connName) {
-				err = CheckConnStatus(blockId)
-				if err != nil {
-					return fmt.Errorf("cannot start shellproc: %w", err)
-				}
-			}
-		}
-
-		// Start controller
 		err = controller.Start(ctx, blockData.Meta, rtOpts, force)
 		if err != nil {
 			return fmt.Errorf("error starting controller: %w", err)
@@ -292,28 +209,6 @@ func StopAllBlockControllersForShutdown() {
 				c.Stop(true, Status_Done, false)
 				wstore.DeleteRTInfo(waveobj.MakeORef(waveobj.OType_Block, id))
 			}(blockId, controller)
-		}
-	}
-}
-
-func getBoolFromMeta(meta map[string]any, key string, def bool) bool {
-	ival, found := meta[key]
-	if !found || ival == nil {
-		return def
-	}
-	if val, ok := ival.(bool); ok {
-		return val
-	}
-	return def
-}
-
-func getTermSize(bdata *waveobj.Block) waveobj.TermSize {
-	if bdata.RuntimeOpts != nil {
-		return bdata.RuntimeOpts.TermSize
-	} else {
-		return waveobj.TermSize{
-			Rows: 25,
-			Cols: 80,
 		}
 	}
 }
@@ -373,71 +268,4 @@ func HandleTruncateBlockFile(blockId string) error {
 func debugLog(ctx context.Context, fmtStr string, args ...interface{}) {
 	blocklogger.Infof(ctx, "[conndebug] "+fmtStr, args...)
 	log.Printf(fmtStr, args...)
-}
-
-func CheckConnStatus(blockId string) error {
-	bdata, err := wstore.DBMustGet[*waveobj.Block](context.Background(), blockId)
-	if err != nil {
-		return fmt.Errorf("error getting block: %w", err)
-	}
-	connName := bdata.Meta.GetString(waveobj.MetaKey_Connection, "")
-	if conncontroller.IsLocalConnName(connName) {
-		return nil
-	}
-	if strings.HasPrefix(connName, "wsl://") {
-		distroName := strings.TrimPrefix(connName, "wsl://")
-		conn := wslconn.GetWslConn(distroName)
-		connStatus := conn.DeriveConnStatus()
-		if connStatus.Status != conncontroller.Status_Connected {
-			return fmt.Errorf("not connected: %s", connStatus.Status)
-		}
-		return nil
-	}
-	opts, err := remote.ParseOpts(connName)
-	if err != nil {
-		return fmt.Errorf("error parsing connection name: %w", err)
-	}
-	conn := conncontroller.GetConn(opts)
-	connStatus := conn.DeriveConnStatus()
-	if connStatus.Status != conncontroller.Status_Connected {
-		return fmt.Errorf("not connected: %s", connStatus.Status)
-	}
-	return nil
-}
-
-func makeSwapToken(ctx context.Context, logCtx context.Context, blockId string, blockMeta waveobj.MetaMapType, remoteName string, shellType string) *shellutil.TokenSwapEntry {
-	token := &shellutil.TokenSwapEntry{
-		Token: uuid.New().String(),
-		Env:   make(map[string]string),
-		Exp:   time.Now().Add(5 * time.Minute),
-	}
-	token.Env["TERM_PROGRAM"] = "waveterm"
-	token.Env["WAVETERM_BLOCKID"] = blockId
-	token.Env["WAVETERM_VERSION"] = wavebase.WaveVersion
-	token.Env["WAVETERM"] = "1"
-	tabId, err := wstore.DBFindTabForBlockId(ctx, blockId)
-	if err != nil {
-		log.Printf("error finding tab for block: %v\n", err)
-	} else {
-		token.Env["WAVETERM_TABID"] = tabId
-	}
-	if tabId != "" {
-		wsId, err := wstore.DBFindWorkspaceForTabId(ctx, tabId)
-		if err != nil {
-			log.Printf("error finding workspace for tab: %v\n", err)
-		} else {
-			token.Env["WAVETERM_WORKSPACEID"] = wsId
-		}
-	}
-	token.Env["WAVETERM_CLIENTID"] = wstore.GetClientId()
-	token.Env["WAVETERM_CONN"] = remoteName
-	envMap, err := resolveEnvMap(blockId, blockMeta, remoteName)
-	if err != nil {
-		log.Printf("error resolving env map: %v\n", err)
-	}
-	for k, v := range envMap {
-		token.Env[k] = v
-	}
-	token.ScriptText = getCustomInitScript(logCtx, blockMeta, remoteName, shellType)
-	return token
 }

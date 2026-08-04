@@ -40,7 +40,6 @@ func parseConnection(ctx context.Context, path string) (*connparse.Connection, e
 }
 
 func Read(ctx context.Context, data wshrpc.FileData) (*wshrpc.FileData, error) {
-	log.Printf("Read: %v", data.Info.Path)
 	conn, err := parseConnection(ctx, data.Info.Path)
 	if err != nil {
 		return nil, err
@@ -50,7 +49,6 @@ func Read(ctx context.Context, data wshrpc.FileData) (*wshrpc.FileData, error) {
 }
 
 func ReadStream(ctx context.Context, data wshrpc.FileData) <-chan wshrpc.RespOrErrorUnion[wshrpc.FileData] {
-	log.Printf("ReadStream: %v", data.Info.Path)
 	conn, err := parseConnection(ctx, data.Info.Path)
 	if err != nil {
 		return wshutil.SendErrCh[wshrpc.FileData](err)
@@ -68,7 +66,6 @@ func readStream(conn *connparse.Connection, data wshrpc.FileData) <-chan wshrpc.
 }
 
 func ListEntries(ctx context.Context, path string, opts *wshrpc.FileListOpts) ([]*wshrpc.FileInfo, error) {
-	log.Printf("ListEntries: %v", path)
 	conn, err := parseConnection(ctx, path)
 	if err != nil {
 		return nil, err
@@ -86,7 +83,6 @@ func ListEntries(ctx context.Context, path string, opts *wshrpc.FileListOpts) ([
 }
 
 func ListEntriesStream(ctx context.Context, path string, opts *wshrpc.FileListOpts) <-chan wshrpc.RespOrErrorUnion[wshrpc.CommandRemoteListEntriesRtnData] {
-	log.Printf("ListEntriesStream: %v", path)
 	conn, err := parseConnection(ctx, path)
 	if err != nil {
 		return wshutil.SendErrCh[wshrpc.CommandRemoteListEntriesRtnData](err)
@@ -99,7 +95,6 @@ func listEntriesStream(conn *connparse.Connection, opts *wshrpc.FileListOpts) <-
 }
 
 func Stat(ctx context.Context, path string) (*wshrpc.FileInfo, error) {
-	log.Printf("Stat: %v", path)
 	conn, err := parseConnection(ctx, path)
 	if err != nil {
 		return nil, err
@@ -220,7 +215,6 @@ func delete_(conn *connparse.Connection, recursive bool) error {
 }
 
 func Join(ctx context.Context, path string, parts ...string) (*wshrpc.FileInfo, error) {
-	log.Printf("Join: %v", path)
 	conn, err := parseConnection(ctx, path)
 	if err != nil {
 		return nil, err

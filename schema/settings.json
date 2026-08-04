@@ -17,9 +17,6 @@
         "app:defaultnewblock": {
           "type": "string"
         },
-        "app:externalterminal": {
-          "type": "string"
-        },
         "app:showoverlayblocknums": {
           "type": "boolean"
         },
@@ -27,111 +24,6 @@
           "type": "boolean"
         },
         "app:confirmquit": {
-          "type": "boolean"
-        },
-        "feature:waveappbuilder": {
-          "type": "boolean"
-        },
-        "ai:*": {
-          "type": "boolean"
-        },
-        "ai:preset": {
-          "type": "string"
-        },
-        "ai:apitype": {
-          "type": "string"
-        },
-        "ai:baseurl": {
-          "type": "string"
-        },
-        "ai:apitoken": {
-          "type": "string"
-        },
-        "ai:name": {
-          "type": "string"
-        },
-        "ai:model": {
-          "type": "string"
-        },
-        "ai:orgid": {
-          "type": "string"
-        },
-        "ai:apiversion": {
-          "type": "string"
-        },
-        "ai:maxtokens": {
-          "type": "number"
-        },
-        "ai:timeoutms": {
-          "type": "number"
-        },
-        "ai:proxyurl": {
-          "type": "string"
-        },
-        "ai:fontsize": {
-          "type": "number"
-        },
-        "ai:fixedfontsize": {
-          "type": "number"
-        },
-        "waveai:showcloudmodes": {
-          "type": "boolean"
-        },
-        "waveai:defaultmode": {
-          "type": "string"
-        },
-        "term:*": {
-          "type": "boolean"
-        },
-        "term:fontsize": {
-          "type": "number"
-        },
-        "term:fontfamily": {
-          "type": "string"
-        },
-        "term:theme": {
-          "type": "string"
-        },
-        "term:disablewebgl": {
-          "type": "boolean"
-        },
-        "term:localshellpath": {
-          "type": "string"
-        },
-        "term:localshellopts": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "term:gitbashpath": {
-          "type": "string"
-        },
-        "term:scrollback": {
-          "type": "integer"
-        },
-        "term:copyonselect": {
-          "type": "boolean"
-        },
-        "term:transparency": {
-          "type": "number"
-        },
-        "term:allowbracketedpaste": {
-          "type": "boolean"
-        },
-        "term:shiftenternewline": {
-          "type": "boolean"
-        },
-        "term:macoptionismeta": {
-          "type": "boolean"
-        },
-        "term:bellsound": {
-          "type": "boolean"
-        },
-        "term:bellindicator": {
-          "type": "boolean"
-        },
-        "term:durable": {
           "type": "boolean"
         },
         "editor:minimapenabled": {
@@ -284,21 +176,6 @@
         },
         "debug:pprofmemprofilerate": {
           "type": "integer"
-        },
-        "tsunami:*": {
-          "type": "boolean"
-        },
-        "tsunami:scaffoldpath": {
-          "type": "string"
-        },
-        "tsunami:sdkreplacepath": {
-          "type": "string"
-        },
-        "tsunami:sdkversion": {
-          "type": "string"
-        },
-        "tsunami:gopath": {
-          "type": "string"
         }
       },
       "additionalProperties": false,

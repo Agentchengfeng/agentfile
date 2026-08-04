@@ -7,7 +7,7 @@ const UpgradeOnboardingModal_v0_13_1_Content = () => {
             <div className="text-secondary leading-relaxed">
                 <p className="mb-0">
                     Wave v0.13.1 focuses on Windows platform improvements, Wave AI visual updates, and enhanced
-                    terminal navigation.
+                    file workspace navigation.
                 </p>
             </div>
 
@@ -63,15 +63,15 @@ const UpgradeOnboardingModal_v0_13_1_Content = () => {
 
             <div className="flex w-full items-start gap-4">
                 <div className="flex-shrink-0">
-                    <i className="text-[24px] text-accent fa-solid fa-terminal"></i>
+                    <i className="text-[24px] text-accent fa-solid fa-folder-tree"></i>
                 </div>
                 <div className="flex flex-col items-start gap-2 flex-1">
-                    <div className="text-foreground text-base font-semibold leading-[18px]">Terminal Improvements</div>
+                    <div className="text-foreground text-base font-semibold leading-[18px]">File Workspace Improvements</div>
                     <div className="text-secondary leading-5">
                         <ul className="list-disc list-outside space-y-1 pl-5">
                             <li>
-                                <strong>New Scrolling Keybindings</strong> - Added Shift+Home, Shift+End,
-                                Shift+PageUp, and Shift+PageDown for better navigation
+                                <strong>Improved Keyboard Navigation</strong> - Added faster navigation across files,
+                                directories, and blocks
                             </li>
                         </ul>
                     </div>

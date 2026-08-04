@@ -111,7 +111,7 @@ func assertNoDirWatchEvent(t *testing.T, eventCh <-chan wps.WaveEvent, wait time
 	}
 }
 
-func TestSubscribeRecursivelyWatchesExistingSubdirectories(t *testing.T) {
+func TestSubscribeWatchesOnlyRequestedDirectory(t *testing.T) {
 	root := t.TempDir()
 	nested := filepath.Join(root, "a", "b")
 	if err := os.MkdirAll(nested, 0o755); err != nil {
@@ -124,11 +124,11 @@ func TestSubscribeRecursivelyWatchesExistingSubdirectories(t *testing.T) {
 	}
 
 	assertWatchedByBlock(t, dw, root, "block-1")
-	assertWatchedByBlock(t, dw, filepath.Join(root, "a"), "block-1")
-	assertWatchedByBlock(t, dw, nested, "block-1")
+	assertNotWatchedByBlock(t, dw, filepath.Join(root, "a"), "block-1")
+	assertNotWatchedByBlock(t, dw, nested, "block-1")
 }
 
-func TestHandleEventAddsNewDirectChildSubdirectoriesRecursively(t *testing.T) {
+func TestHandleEventDoesNotAutoWatchNewChildSubdirectories(t *testing.T) {
 	root := t.TempDir()
 	dw := newTestDirWatcher(t)
 	if err := dw.Subscribe(root, "block-1"); err != nil {
@@ -142,8 +142,8 @@ func TestHandleEventAddsNewDirectChildSubdirectoriesRecursively(t *testing.T) {
 
 	dw.handleEvent(fsnotify.Event{Name: newDir, Op: fsnotify.Create})
 
-	assertWatchedByBlock(t, dw, newDir, "block-1")
-	assertWatchedByBlock(t, dw, filepath.Join(newDir, "nested"), "block-1")
+	assertNotWatchedByBlock(t, dw, newDir, "block-1")
+	assertNotWatchedByBlock(t, dw, filepath.Join(newDir, "nested"), "block-1")
 }
 
 func TestUnsubscribeKeepsIndependentNestedWatchers(t *testing.T) {
@@ -182,7 +182,7 @@ func TestUnsubscribeKeepsIndependentNestedWatchers(t *testing.T) {
 	}
 }
 
-func TestUnsubscribeChildPathKeepsCoverageFromRootWatchForSameBlock(t *testing.T) {
+func TestUnsubscribeChildPathDoesNotAffectRootWatchForSameBlock(t *testing.T) {
 	root := t.TempDir()
 	nested := filepath.Join(root, "child", "nested")
 	if err := os.MkdirAll(nested, 0o755); err != nil {
@@ -201,11 +201,11 @@ func TestUnsubscribeChildPathKeepsCoverageFromRootWatchForSameBlock(t *testing.T
 	dw.Unsubscribe(child, "block-1")
 
 	assertWatchedByBlock(t, dw, root, "block-1")
-	assertWatchedByBlock(t, dw, child, "block-1")
-	assertWatchedByBlock(t, dw, nested, "block-1")
+	assertNotWatchedByBlock(t, dw, child, "block-1")
+	assertNotWatchedByBlock(t, dw, nested, "block-1")
 }
 
-func TestNewSubdirectoriesRemainWatchedAfterChildUnsubscribeWhenRootWatchRemains(t *testing.T) {
+func TestUnsubscribeParentKeepsExpandedChildWatchForSameBlock(t *testing.T) {
 	root := t.TempDir()
 	child := filepath.Join(root, "child")
 	if err := os.MkdirAll(child, 0o755); err != nil {
@@ -220,25 +220,16 @@ func TestNewSubdirectoriesRemainWatchedAfterChildUnsubscribeWhenRootWatchRemains
 		t.Fatalf("Subscribe child failed: %v", err)
 	}
 
-	newDir := filepath.Join(child, "new-child")
-	newNested := filepath.Join(newDir, "nested")
-	if err := os.MkdirAll(newNested, 0o755); err != nil {
-		t.Fatalf("MkdirAll failed: %v", err)
-	}
-
-	dw.handleEvent(fsnotify.Event{Name: newDir, Op: fsnotify.Create})
-	dw.Unsubscribe(child, "block-1")
+	dw.Unsubscribe(root, "block-1")
 
 	assertWatchedByBlock(t, dw, child, "block-1")
-	assertWatchedByBlock(t, dw, newDir, "block-1")
-	assertWatchedByBlock(t, dw, newNested, "block-1")
-	assertNotWatchedByBlock(t, dw, newDir, "missing-block")
+	assertNotWatchedByBlock(t, dw, root, "block-1")
 }
 
-func TestFsnotifyStillPublishesNestedFileChangesAfterChildUnsubscribeWhenRootWatchRemains(t *testing.T) {
+func TestFsnotifyPublishesExpandedChildChangesAfterParentUnsubscribe(t *testing.T) {
 	root := t.TempDir()
-	nested := filepath.Join(root, "child", "nested")
-	if err := os.MkdirAll(nested, 0o755); err != nil {
+	child := filepath.Join(root, "child")
+	if err := os.MkdirAll(child, 0o755); err != nil {
 		t.Fatalf("MkdirAll failed: %v", err)
 	}
 
@@ -246,7 +237,6 @@ func TestFsnotifyStillPublishesNestedFileChangesAfterChildUnsubscribeWhenRootWat
 	go dw.run()
 
 	eventCh := setupDirWatchEventCapture(t, "route-test-dirwatch", "block:block-1")
-	child := filepath.Join(root, "child")
 	if err := dw.Subscribe(root, "block-1"); err != nil {
 		t.Fatalf("Subscribe root failed: %v", err)
 	}
@@ -254,16 +244,16 @@ func TestFsnotifyStillPublishesNestedFileChangesAfterChildUnsubscribeWhenRootWat
 		t.Fatalf("Subscribe child failed: %v", err)
 	}
 
-	dw.Unsubscribe(child, "block-1")
+	dw.Unsubscribe(root, "block-1")
 
-	filePath := filepath.Join(nested, "live.txt")
+	filePath := filepath.Join(child, "live.txt")
 	if err := os.WriteFile(filePath, []byte("hello"), 0o644); err != nil {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 
 	data := waitForDirWatchEvent(t, eventCh, "live.txt")
-	if data.DirPath != nested {
-		t.Fatalf("expected dirpath %s, got %s", nested, data.DirPath)
+	if data.DirPath != child {
+		t.Fatalf("expected dirpath %s, got %s", child, data.DirPath)
 	}
 	if data.Event != "CREATE" {
 		t.Fatalf("expected CREATE event, got %s", data.Event)

@@ -9,7 +9,6 @@ let globalIsStarting = true;
 let globalIsRelaunching = false;
 let forceQuit = false;
 let userConfirmedQuit = false;
-let termCommandsRun = 0;
 
 export function setWasActive(val: boolean) {
     wasActive = val;
@@ -61,14 +60,4 @@ export function setUserConfirmedQuit(val: boolean) {
 
 export function getUserConfirmedQuit(): boolean {
     return userConfirmedQuit;
-}
-
-export function incrementTermCommandsRun() {
-    termCommandsRun++;
-}
-
-export function getAndClearTermCommandsRun(): number {
-    const count = termCommandsRun;
-    termCommandsRun = 0;
-    return count;
 }

@@ -6,8 +6,8 @@ const UpgradeOnboardingModal_v0_12_3_Content = () => {
         <div className="flex flex-col items-start gap-6 w-full mb-4 unselectable">
             <div className="text-secondary leading-relaxed">
                 <p className="mb-0">
-                    Wave AI model upgrade to GPT-5.1, new secret management features, and improved terminal input
-                    handling for interactive CLI tools.
+                    Wave AI model upgrade to GPT-5.1, new secret management features, and improved file workspace
+                    handling.
                 </p>
             </div>
 
@@ -35,20 +35,19 @@ const UpgradeOnboardingModal_v0_12_3_Content = () => {
 
             <div className="flex w-full items-start gap-4">
                 <div className="flex-shrink-0">
-                    <i className="text-[24px] text-accent fa-solid fa-terminal"></i>
+                    <i className="text-[24px] text-accent fa-solid fa-folder-tree"></i>
                 </div>
                 <div className="flex flex-col items-start gap-2 flex-1">
-                    <div className="text-foreground text-base font-semibold leading-[18px]">Terminal Improvements</div>
+                    <div className="text-foreground text-base font-semibold leading-[18px]">File Workspace Improvements</div>
                     <div className="text-secondary leading-5">
                         <ul className="list-disc list-outside space-y-1 pl-5">
                             <li>
-                                <strong>Enhanced Input Handling</strong> - Better support for CLI tools like Claude Code
+                                <strong>Enhanced File Handling</strong> - Better support for large file and directory workflows
                             </li>
                             <li>
-                                <strong>Image Paste Support</strong> - Paste images directly into terminal (saved to
-                                temp files)
+                                <strong>Image Paste Support</strong> - Paste images into supported file workflows
                             </li>
-                            <li>Shift+Enter now inserts newlines by default for multi-line commands</li>
+                            <li>Improved editing for multi-line text</li>
                             <li>Fixed duplicate text issue when switching input methods (IME)</li>
                         </ul>
                     </div>

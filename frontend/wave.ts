@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { App } from "@/app/app";
-import { loadMonaco } from "@/app/monaco/monaco-env";
 import { GlobalModel } from "@/app/store/global-model";
 import {
     globalRefocus,
@@ -29,8 +28,8 @@ import {
     loadTabIndicators,
     pushFlashError,
     pushNotification,
-    replaceBlock,
     removeNotificationById,
+    replaceBlock,
     subscribeToConnEvents,
 } from "@/store/global";
 import { activeTabIdAtom } from "@/store/tab-model";
@@ -258,7 +257,6 @@ async function initWave(initOpts: WaveInitOpts) {
     registerGlobalKeys();
     registerElectronReinjectKeyHandler();
     registerControlShiftStateUpdateHandler();
-    await loadMonaco();
     const fullConfig = await RpcApi.GetFullConfigCommand(TabRpcClient);
     console.log("fullconfig", fullConfig);
     globalStore.set(atoms.fullConfigAtom, fullConfig);

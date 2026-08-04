@@ -9,7 +9,7 @@ import {
 } from "@/app/block/blockutil";
 import { ConnectionButton } from "@/app/block/connectionbutton";
 import { ContextMenuModel } from "@/app/store/contextmenu";
-import { getConnStatusAtom, recordTEvent, WOS } from "@/app/store/global";
+import { recordTEvent, WOS } from "@/app/store/global";
 import { modalsModel } from "@/store/modalmodel";
 import { uxCloseBlock } from "@/app/store/keymodel";
 import { RpcApi } from "@/app/store/wshclientapi";
@@ -21,43 +21,6 @@ import { cn } from "@/util/util";
 import * as jotai from "jotai";
 import * as React from "react";
 import { BlockFrameProps } from "./blocktypes";
-
-function getDurableIconProps(jobStatus: BlockJobStatusData, connStatus: ConnStatus) {
-    let color = "text-muted";
-    let titleText = "持久会话";
-    const status = jobStatus?.status;
-    if (status === "connected") {
-        color = "text-sky-500";
-        titleText = "持久会话（已附着）";
-    } else if (status === "disconnected") {
-        color = "text-sky-300";
-        titleText = "持久会话（已分离）";
-    } else if (status === "init") {
-        color = "text-sky-300";
-        titleText = "持久会话（启动中）";
-    } else if (status === "done") {
-        color = "text-muted";
-        const doneReason = jobStatus?.donereason;
-        if (doneReason === "terminated") {
-            titleText = "持久会话（已结束，已退出）";
-        } else if (doneReason === "gone") {
-            titleText = "持久会话（已结束，环境已丢失）";
-        } else if (doneReason === "startuperror") {
-            titleText = "持久会话（已结束，启动失败）";
-        } else {
-            titleText = "持久会话（已结束）";
-        }
-    } else if (status == null) {
-        if (!connStatus?.connected) {
-            color = "text-muted";
-            titleText = "持久会话（等待连接）";
-        } else {
-            color = "text-muted";
-            titleText = "无会话";
-        }
-    }
-    return { color, titleText };
-}
 
 function handleHeaderContextMenu(
     e: React.MouseEvent<HTMLDivElement>,
@@ -191,18 +154,13 @@ const BlockFrame_Header = ({
     let viewName = util.useAtomValueSafe(viewModel?.viewName) ?? blockViewToName(blockData?.meta?.view);
     let viewIconUnion = util.useAtomValueSafe(viewModel?.viewIcon) ?? blockViewToIcon(blockData?.meta?.view);
     const preIconButton = util.useAtomValueSafe(viewModel?.preIconButton);
-    const useTermHeader = util.useAtomValueSafe(viewModel?.useTermHeader);
-    const termDurableStatus = util.useAtomValueSafe(viewModel?.termDurableStatus);
     const hideViewName = util.useAtomValueSafe(viewModel?.hideViewName);
     const magnified = jotai.useAtomValue(nodeModel.isMagnified);
     const prevMagifiedState = React.useRef(magnified);
     const manageConnection = util.useAtomValueSafe(viewModel?.manageConnection);
     const dragHandleRef = preview ? null : nodeModel.dragHandleRef;
-    const isTerminalBlock = blockData?.meta?.view === "term";
     viewName = blockData?.meta?.["frame:title"] ?? viewName;
     viewIconUnion = blockData?.meta?.["frame:icon"] ?? viewIconUnion;
-    const connName = blockData?.meta?.connection;
-    const connStatus = jotai.useAtomValue(getConnStatusAtom(connName));
 
     React.useEffect(() => {
         if (magnified && !preview && !prevMagifiedState.current) {
@@ -214,37 +172,25 @@ const BlockFrame_Header = ({
 
     const viewIconElem = getViewIconElem(viewIconUnion, blockData);
 
-    const { color: durableIconColor, titleText: durableTitle } = getDurableIconProps(termDurableStatus, connStatus);
-
     return (
         <div
-            className={cn("block-frame-default-header", useTermHeader && "!pl-[2px]")}
+            className="block-frame-default-header"
             data-role="block-header"
             ref={dragHandleRef}
             onContextMenu={(e) => handleHeaderContextMenu(e, nodeModel.blockId, viewModel, nodeModel, blockData)}
         >
-            {!useTermHeader && (
-                <>
-                    {preIconButton && <IconButton decl={preIconButton} className="block-frame-preicon-button" />}
-                    <div className="block-frame-default-header-iconview">
-                        {viewIconElem}
-                        {viewName && !hideViewName && <div className="block-frame-view-type">{viewName}</div>}
-                    </div>
-                </>
-            )}
+            {preIconButton && <IconButton decl={preIconButton} className="block-frame-preicon-button" />}
+            <div className="block-frame-default-header-iconview">
+                {viewIconElem}
+                {viewName && !hideViewName && <div className="block-frame-view-type">{viewName}</div>}
+            </div>
             {manageConnection && (
                 <ConnectionButton
                     ref={connBtnRef}
                     key="connbutton"
                     connection={blockData?.meta?.connection}
                     changeConnModalAtom={changeConnModalAtom}
-                    isTerminalBlock={isTerminalBlock}
                 />
-            )}
-            {useTermHeader && termDurableStatus != null && (
-                <div className="iconbutton disabled text-[13px] ml-[-4px]" key="durable-status">
-                    <i className={`fa-sharp fa-solid fa-shield ${durableIconColor}`} title={durableTitle} />
-                </div>
             )}
             <HeaderTextElems viewModel={viewModel} blockData={blockData} preview={preview} error={error} />
             <HeaderEndIcons viewModel={viewModel} nodeModel={nodeModel} blockId={nodeModel.blockId} blockData={blockData} />
