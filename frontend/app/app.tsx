@@ -75,9 +75,6 @@ function canEnableCopy(): boolean {
 
 function canEnableCut(): boolean {
     const sel = window.getSelection();
-    if (document.activeElement?.classList.contains("xterm-helper-textarea")) {
-        return false;
-    }
     return !util.isBlank(sel?.toString()) && canEnablePaste();
 }
 

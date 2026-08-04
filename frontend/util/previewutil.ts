@@ -18,8 +18,7 @@ export type OpenMenuActionId =
     | "open-default-app"
     | "download-file"
     | "open-preview-block"
-    | "open-new-tab"
-    | "open-terminal";
+    | "open-new-tab";
 
 export type OpenMenuEntry = MenuEntry<OpenMenuActionId>;
 
@@ -79,12 +78,6 @@ export function buildOpenMenuEntries(
             label: getLocalizedLabel(locale, "在新标签页打开", "Open in New Tab"),
         });
     }
-    primaryActions.push({
-        type: "action",
-        id: "open-terminal",
-        label: getLocalizedLabel(locale, "在此处打开终端", "Open Terminal Here"),
-    });
-
     if (!conn) {
         if (finfo.isdir) {
             secondaryActions.push({
@@ -169,10 +162,6 @@ export function getOpenMenuActionHandler(id: OpenMenuActionId, conn: string, fin
         case "open-new-tab":
             return () => {
                 getApi().openFileInNewTab(finfo.path, conn);
-            };
-        case "open-terminal":
-            return () => {
-                getApi().openExternalTerminal(finfo.isdir ? finfo.path : finfo.dir, conn);
             };
     }
 }

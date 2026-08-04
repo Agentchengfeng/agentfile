@@ -60,7 +60,7 @@ const CLIInfoBubble = memo(() => {
     return (
         <div className="flex flex-col gap-2 p-4 m-4 bg-zinc-800/50 rounded-lg">
             <div className="flex items-center gap-2">
-                <i className="fa-sharp fa-solid fa-terminal text-zinc-400" />
+                <i className="fa-sharp fa-solid fa-key text-zinc-400" />
                 <div className="text-sm font-medium text-zinc-300">命令行访问</div>
             </div>
             <div className="font-mono text-xs bg-black/20 px-3 py-2 rounded leading-relaxed text-zinc-300">

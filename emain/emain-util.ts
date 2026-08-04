@@ -6,7 +6,6 @@ import { getWebServerEndpoint } from "../frontend/util/endpoints";
 
 export const WaveAppPathVarName = "WAVETERM_APP_PATH";
 export const WaveAppResourcesPathVarName = "WAVETERM_RESOURCES_PATH";
-export const WaveAppElectronExecPath = "WAVETERM_ELECTRONEXECPATH";
 
 const MinZoomLevel = 0.4;
 const MaxZoomLevel = 2.6;
@@ -22,10 +21,6 @@ export function decreaseZoomLevel(webContents: electron.WebContents): void {
     const newZoom = Math.max(MinZoomLevel, webContents.getZoomFactor() - ZoomDelta);
     webContents.setZoomFactor(newZoom);
     webContents.send("zoom-factor-change", newZoom);
-}
-
-export function getElectronExecPath(): string {
-    return process.execPath;
 }
 
 function isDevRendererUrl(url: string): boolean {
@@ -144,30 +139,6 @@ export function shFrameNavHandler(event: Electron.Event<Electron.WebContentsWill
     ) {
         // allowed
         return;
-    }
-    if (frameName.startsWith("tsunami:")) {
-        // Parse port from frame name: tsunami:[port]:[blockid]
-        const nameParts = frameName.split(":");
-        const expectedPort = nameParts.length >= 2 ? nameParts[1] : null;
-
-        try {
-            const tsunamiUrl = new URL(url);
-            if (
-                tsunamiUrl.protocol === "http:" &&
-                tsunamiUrl.hostname === "localhost" &&
-                expectedPort &&
-                tsunamiUrl.port === expectedPort
-            ) {
-                // allowed
-                return;
-            }
-            // If navigation is not to expected port, open externally
-            event.preventDefault();
-            electron.shell.openExternal(url);
-            return;
-        } catch (e) {
-            // Invalid URL, fall through to prevent navigation
-        }
     }
     event.preventDefault();
     console.log("frame navigation canceled");

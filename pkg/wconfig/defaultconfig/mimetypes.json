@@ -16,7 +16,7 @@
     },
     "directory": {
         "icon": "folder",
-        "color": "var(--term-bright-blue)"
+        "color": "#0550ae"
     },
     "font": {
         "icon": "book-font"

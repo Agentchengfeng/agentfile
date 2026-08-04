@@ -118,16 +118,16 @@ ensure_repo() {
 
 dev_data_path() {
   if is_windows_shell; then
-    printf '%s\\waveterm2-dev\\Data' "${LOCALAPPDATA:-%LOCALAPPDATA%}"
+    printf '%s\\Agentfile\\Data' "${LOCALAPPDATA:-%LOCALAPPDATA%}"
   elif [[ "$(uname -s)" == "Darwin" ]]; then
-    printf '%s/Library/Application Support/waveterm2-dev' "$HOME"
+    printf '%s/Library/Application Support/Agentfile' "$HOME"
   else
-    printf '%s/.local/share/waveterm2-dev' "$HOME"
+    printf '%s/.local/share/Agentfile' "$HOME"
   fi
 }
 
 dev_config_path() {
-  printf '%s/.config/waveterm2-dev' "$HOME"
+  printf '%s/.config/Agentfile' "$HOME"
 }
 
 dev_log_path() {
@@ -226,7 +226,7 @@ run_dev() {
     return
   fi
   log "starting Agentfile dev with: task $task_name"
-  log "this uses the local waveterm2-dev data directory"
+  log "this uses the shared local Agentfile data directory"
   exec task "$task_name"
 }
 
@@ -255,12 +255,12 @@ update_dev() {
 reset_dev_data() {
   [[ "${AGENTFILE_CONFIRM_RESET:-}" == "1" ]] || die "set AGENTFILE_CONFIRM_RESET=1 to delete dev data"
   if is_windows_shell; then
-    cmd.exe /c 'rmdir /s /q "%LOCALAPPDATA%\waveterm2-dev\Data"' >/dev/null 2>&1 || true
+    cmd.exe /c 'rmdir /s /q "%LOCALAPPDATA%\Agentfile\Data"' >/dev/null 2>&1 || true
     rm -rf "$(dev_config_path)"
   else
     rm -rf "$(dev_data_path)" "$(dev_config_path)"
   fi
-  log "deleted waveterm2-dev data/config"
+  log "deleted Agentfile data/config"
 }
 
 case "$ACTION" in

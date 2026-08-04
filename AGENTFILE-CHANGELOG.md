@@ -78,16 +78,16 @@ Bug 修复：
 
 ---
 
-### 8. 数据隔离（修复闪退问题）
+### 8. Agentfile 数据目录
 
 **文件**: `emain/emain-platform.ts`
 
-原版 Wave 和 Agentfile 共享同一个应用名和单实例锁，导致 Agentfile 无法启动。修改：
+原版 Wave 和 Agentfile 共享同一个应用名和单实例锁，导致 Agentfile 无法启动。Agentfile 改为使用自己的应用名和数据目录：
 
-- `app.setName("waveterm/electron")` → `app.setName("waveterm2/electron")`
 - `app.setName("Wave")` → `app.setName("Agentfile")`
-- `waveDirNamePrefix = "waveterm"` → `waveDirNamePrefix = "waveterm2"`
-- `envPaths("waveterm", ...)` → `envPaths("waveterm2", ...)`
+- `waveDirNamePrefix = "waveterm"` / `waveterm2` → `waveDirName = "Agentfile"`
+- `envPaths("waveterm", ...)` / `envPaths("waveterm2", ...)` → `envPaths("Agentfile", { suffix: "" })`
+- 开发版和打包版共用 `Agentfile` 数据，不再使用 `-dev` 后缀
 
 这确保 Agentfile 有独立的：
 - 单实例锁
@@ -139,12 +139,12 @@ task package
 
 ## 数据目录
 
-Agentfile 与原版 Wave 完全独立运行，互不影响：
+Agentfile 与原版 Wave 独立运行，但 Agentfile 开发版和打包版共用同一套记录：
 
 | 版本 | 数据目录 |
 |-----|---------|
 | Wave 原版 | `~/Library/Application Support/waveterm` |
-| Agentfile | `~/Library/Application Support/waveterm2-dev` |
+| Agentfile | `~/Library/Application Support/Agentfile` |
 
 ---
 

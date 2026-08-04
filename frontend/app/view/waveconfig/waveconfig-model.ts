@@ -6,10 +6,8 @@ import type { TabModel } from "@/app/store/tab-model";
 import { getApi, getBlockMetaKeyAtom, WOS } from "@/app/store/global";
 import { globalStore } from "@/app/store/jotaiStore";
 import { RpcApi } from "@/app/store/wshclientapi";
-import { SettingsVisualContent } from "@/app/view/waveconfig/settingsvisual";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { SecretsContent } from "@/app/view/waveconfig/secretscontent";
-import { WaveConfigView } from "@/app/view/waveconfig/waveconfig";
 import { isWindows } from "@/util/platformutil";
 import { base64ToString, stringToBase64 } from "@/util/util";
 import { atom, type PrimitiveAtom } from "jotai";
@@ -34,34 +32,16 @@ export type ConfigFile = {
 
 export const SecretNameRegex = /^[A-Za-z][A-Za-z0-9_]*$/;
 
+const LazyWaveConfigView = React.lazy(async () => {
+    const mod = await import("@/app/view/waveconfig/waveconfig");
+    return { default: mod.WaveConfigView };
+});
+
 function validateBgJson(parsed: any): ValidationResult {
     const keys = Object.keys(parsed);
     for (const key of keys) {
         if (!key.startsWith("bg@")) {
             return { error: `Invalid key "${key}": all top-level keys must start with "bg@"` };
-        }
-    }
-    return { success: true };
-}
-
-function validateAiJson(parsed: any): ValidationResult {
-    const keys = Object.keys(parsed);
-    for (const key of keys) {
-        if (!key.startsWith("ai@")) {
-            return { error: `Invalid key "${key}": all top-level keys must start with "ai@"` };
-        }
-    }
-    return { success: true };
-}
-
-function validateWaveAiJson(parsed: any): ValidationResult {
-    const keys = Object.keys(parsed);
-    const keyPattern = /^[a-zA-Z0-9_@.-]+$/;
-    for (const key of keys) {
-        if (!keyPattern.test(key)) {
-            return {
-                error: `无效键名“${key}”：键名只能包含字母、数字、下划线、@、点和连字符`,
-            };
         }
     }
     return { success: true };
@@ -74,7 +54,6 @@ const configFiles: ConfigFile[] = [
         language: "json",
         docsUrl: "https://docs.waveterm.dev/config",
         hasJsonView: true,
-        visualComponent: SettingsVisualContent,
     },
     {
         name: "连接",
@@ -90,16 +69,6 @@ const configFiles: ConfigFile[] = [
         language: "json",
         docsUrl: "https://docs.waveterm.dev/customwidgets",
         hasJsonView: true,
-    },
-    {
-        name: "AI 模式",
-        path: "waveai.json",
-        language: "json",
-        description: "本地模型与自带密钥",
-        docsUrl: "https://docs.waveterm.dev/waveai-modes",
-        validator: validateWaveAiJson,
-        hasJsonView: true,
-        // visualComponent: WaveAIVisualContent,
     },
     {
         name: "标签背景",
@@ -126,15 +95,6 @@ const deprecatedConfigFiles: ConfigFile[] = [
         deprecated: true,
         hasJsonView: true,
     },
-    {
-        name: "AI 预设",
-        path: "presets/ai.json",
-        language: "json",
-        deprecated: true,
-        docsUrl: "https://docs.waveterm.dev/ai-presets",
-        validator: validateAiJson,
-        hasJsonView: true,
-    },
 ];
 
 export class WaveConfigViewModel implements ViewModel {
@@ -142,7 +102,7 @@ export class WaveConfigViewModel implements ViewModel {
     viewType = "waveconfig";
     viewIcon = atom("gear");
     viewName = atom("配置");
-    viewComponent = WaveConfigView;
+    viewComponent = LazyWaveConfigView as unknown as ViewComponent;
     noPadding = atom(true);
     nodeModel: BlockNodeModel;
     tabModel: TabModel;

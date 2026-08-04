@@ -4,7 +4,6 @@
 package dirwatch
 
 import (
-	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -22,9 +21,9 @@ var instance *DirWatcher
 var once sync.Once
 
 type watchEntry struct {
-	// A block can subscribe to both a parent directory and one of its expanded
-	// descendants. Track a per-block refcount so unsubscribing the child path does
-	// not accidentally tear down the parent's recursive watch.
+	// A block can subscribe to the same directory more than once. Track a
+	// per-block refcount so one cleanup path does not remove another active
+	// subscription for the same visible directory.
 	blockIds map[string]int
 }
 
@@ -70,24 +69,6 @@ func isSameOrDescendantPath(path string, root string) bool {
 		rootWithSep += string(os.PathSeparator)
 	}
 	return strings.HasPrefix(path, rootWithSep)
-}
-
-func collectDirectoryTree(dirPath string) ([]string, error) {
-	var dirs []string
-	err := filepath.WalkDir(dirPath, func(walkPath string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !d.IsDir() {
-			return nil
-		}
-		dirs = append(dirs, filepath.Clean(walkPath))
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return dirs, nil
 }
 
 func scanDirectorySnapshot(dirPath string) (dirSnapshot, error) {
@@ -164,19 +145,13 @@ func (w *DirWatcher) ensureWatchLocked(dirPath string) (*watchEntry, error) {
 	return entry, nil
 }
 
-func (w *DirWatcher) subscribeTreeLocked(dirPath string, blockCounts map[string]int) error {
-	dirs, err := collectDirectoryTree(dirPath)
+func (w *DirWatcher) subscribeDirLocked(dirPath string, blockCounts map[string]int) error {
+	entry, err := w.ensureWatchLocked(dirPath)
 	if err != nil {
 		return err
 	}
-	for _, watchPath := range dirs {
-		entry, err := w.ensureWatchLocked(watchPath)
-		if err != nil {
-			return err
-		}
-		for blockId, count := range blockCounts {
-			entry.blockIds[blockId] += count
-		}
+	for blockId, count := range blockCounts {
+		entry.blockIds[blockId] += count
 	}
 	return nil
 }
@@ -193,22 +168,6 @@ func (w *DirWatcher) cleanupWatchTreeLocked(dirPath string) {
 		_ = w.watcher.Remove(watchPath)
 		delete(w.watches, watchPath)
 		delete(w.snapshots, watchPath)
-	}
-}
-
-func (w *DirWatcher) addTreeForBlocks(dirPath string, blockCounts map[string]int) {
-	if len(blockCounts) == 0 {
-		return
-	}
-	dirPath = normalizeDirPath(dirPath)
-	info, err := os.Stat(dirPath)
-	if err != nil || !info.IsDir() {
-		return
-	}
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-	if err := w.subscribeTreeLocked(dirPath, blockCounts); err != nil {
-		log.Printf("failed to recursively watch %s: %v", dirPath, err)
 	}
 }
 
@@ -335,7 +294,7 @@ func (w *DirWatcher) handleEvent(event fsnotify.Event) {
 	}
 
 	w.mutex.Lock()
-	entry, exists := w.watches[dirPath]
+	_, exists := w.watches[dirPath]
 	if !exists {
 		if event.Op&(fsnotify.Remove|fsnotify.Rename) != 0 {
 			if _, watched := w.watches[eventPath]; watched {
@@ -345,11 +304,6 @@ func (w *DirWatcher) handleEvent(event fsnotify.Event) {
 		w.mutex.Unlock()
 		return
 	}
-	blockCounts := make(map[string]int, len(entry.blockIds))
-	for blockId, count := range entry.blockIds {
-		blockCounts[blockId] = count
-	}
-
 	// Debounce per directory so tools that write through temp files or emit
 	// create/write/rename bursts only trigger a single UI refresh. We rescan
 	// the directory after the burst so atomic-save flows still report the real
@@ -366,10 +320,6 @@ func (w *DirWatcher) handleEvent(event fsnotify.Event) {
 		}
 	}
 	w.mutex.Unlock()
-
-	if event.Op&(fsnotify.Create|fsnotify.Rename) != 0 {
-		w.addTreeForBlocks(eventPath, blockCounts)
-	}
 }
 
 func (w *DirWatcher) publishEvent(dirPath, eventType, fileName string, blockIds []string) {
@@ -395,7 +345,7 @@ func (w *DirWatcher) Subscribe(dirPath string, blockId string) error {
 
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	return w.subscribeTreeLocked(dirPath, map[string]int{blockId: 1})
+	return w.subscribeDirLocked(dirPath, map[string]int{blockId: 1})
 }
 
 // Unsubscribe removes a watch for a directory path associated with a block
@@ -407,27 +357,24 @@ func (w *DirWatcher) Unsubscribe(dirPath string, blockId string) {
 
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	for watchPath, entry := range w.watches {
-		if !isSameOrDescendantPath(watchPath, dirPath) {
-			continue
+	entry, ok := w.watches[dirPath]
+	if !ok {
+		return
+	}
+	if count, ok := entry.blockIds[blockId]; ok {
+		if count <= 1 {
+			delete(entry.blockIds, blockId)
+		} else {
+			entry.blockIds[blockId] = count - 1
 		}
-		// Only remove the block from this watched path when every overlapping
-		// subscription from that block has been released.
-		if count, ok := entry.blockIds[blockId]; ok {
-			if count <= 1 {
-				delete(entry.blockIds, blockId)
-			} else {
-				entry.blockIds[blockId] = count - 1
-			}
-		}
-		if len(entry.blockIds) == 0 {
-			_ = w.watcher.Remove(watchPath)
-			delete(w.watches, watchPath)
-			delete(w.snapshots, watchPath)
-			if timer, ok := w.debouncer[watchPath]; ok {
-				timer.Stop()
-				delete(w.debouncer, watchPath)
-			}
+	}
+	if len(entry.blockIds) == 0 {
+		_ = w.watcher.Remove(dirPath)
+		delete(w.watches, dirPath)
+		delete(w.snapshots, dirPath)
+		if timer, ok := w.debouncer[dirPath]; ok {
+			timer.Stop()
+			delete(w.debouncer, dirPath)
 		}
 	}
 }

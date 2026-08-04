@@ -1,12 +1,17 @@
 // Copyright 2025, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { MonacoCodeEditor } from "@/app/monaco/monaco-react";
 import { useOverrideConfigAtom } from "@/app/store/global";
 import { boundNumber } from "@/util/util";
 import type * as MonacoTypes from "monaco-editor";
-import * as MonacoModule from "monaco-editor";
 import React, { useMemo, useRef } from "react";
+
+type MonacoApi = typeof import("monaco-editor");
+
+const LazyMonacoCodeEditor = React.lazy(async () => {
+    const mod = await import("@/app/monaco/monaco-react");
+    return { default: mod.MonacoCodeEditor };
+});
 
 function defaultEditorOptions(): MonacoTypes.editor.IEditorOptions {
     const opts: MonacoTypes.editor.IEditorOptions = {
@@ -38,7 +43,7 @@ interface CodeEditorProps {
     fileName?: string;
     fontSizeOverride?: number;
     onChange?: (text: string) => void;
-    onMount?: (monacoPtr: MonacoTypes.editor.IStandaloneCodeEditor, monaco: typeof MonacoModule) => () => void;
+    onMount?: (monacoPtr: MonacoTypes.editor.IStandaloneCodeEditor, monaco: MonacoApi) => () => void;
 }
 
 export function CodeEditor({
@@ -84,7 +89,7 @@ export function CodeEditor({
 
     function handleEditorOnMount(
         editor: MonacoTypes.editor.IStandaloneCodeEditor,
-        monaco: typeof MonacoModule
+        monaco: MonacoApi
     ): () => void {
         if (onMount) {
             const cleanup = onMount(editor, monaco);
@@ -106,15 +111,17 @@ export function CodeEditor({
 
     return (
         <div className="relative w-full h-full overflow-hidden">
-            <MonacoCodeEditor
-                readonly={readonly}
-                text={text}
-                options={editorOpts}
-                onChange={handleEditorChange}
-                onMount={handleEditorOnMount}
-                path={editorPath}
-                language={language}
-            />
+            <React.Suspense fallback={<div className="flex h-full w-full items-center justify-center text-muted-foreground">加载编辑器...</div>}>
+                <LazyMonacoCodeEditor
+                    readonly={readonly}
+                    text={text}
+                    options={editorOpts}
+                    onChange={handleEditorChange}
+                    onMount={handleEditorOnMount}
+                    path={editorPath}
+                    language={language}
+                />
+            </React.Suspense>
         </div>
     );
 }

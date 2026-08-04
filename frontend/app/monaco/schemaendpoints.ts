@@ -3,9 +3,7 @@
 
 import settingsSchema from "../../../schema/settings.json";
 import connectionsSchema from "../../../schema/connections.json";
-import aipresetsSchema from "../../../schema/aipresets.json";
 import bgpresetsSchema from "../../../schema/bgpresets.json";
-import waveaiSchema from "../../../schema/waveai.json";
 import widgetsSchema from "../../../schema/widgets.json";
 
 type SchemaInfo = {
@@ -26,19 +24,9 @@ const MonacoSchemas: SchemaInfo[] = [
         schema: connectionsSchema,
     },
     {
-        uri: "wave://schema/aipresets.json",
-        fileMatch: ["*/WAVECONFIGPATH/presets/ai.json"],
-        schema: aipresetsSchema,
-    },
-    {
         uri: "wave://schema/bgpresets.json",
         fileMatch: ["*/WAVECONFIGPATH/presets/bg.json"],
         schema: bgpresetsSchema,
-    },
-    {
-        uri: "wave://schema/waveai.json",
-        fileMatch: ["*/WAVECONFIGPATH/waveai.json"],
-        schema: waveaiSchema,
     },
     {
         uri: "wave://schema/widgets.json",

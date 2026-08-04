@@ -14,13 +14,10 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
-	"github.com/wavetermdev/waveterm/pkg/aiusechat"
 	"github.com/wavetermdev/waveterm/pkg/authkey"
 	"github.com/wavetermdev/waveterm/pkg/blockcontroller"
 	"github.com/wavetermdev/waveterm/pkg/blocklogger"
-	"github.com/wavetermdev/waveterm/pkg/filebackup"
 	"github.com/wavetermdev/waveterm/pkg/filestore"
-	"github.com/wavetermdev/waveterm/pkg/jobcontroller"
 	"github.com/wavetermdev/waveterm/pkg/panichandler"
 	"github.com/wavetermdev/waveterm/pkg/remote/conncontroller"
 	"github.com/wavetermdev/waveterm/pkg/remote/fileshare/wshfs"
@@ -29,7 +26,6 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/telemetry"
 	"github.com/wavetermdev/waveterm/pkg/telemetry/telemetrydata"
 	"github.com/wavetermdev/waveterm/pkg/util/envutil"
-	"github.com/wavetermdev/waveterm/pkg/util/shellutil"
 	"github.com/wavetermdev/waveterm/pkg/util/sigutil"
 	"github.com/wavetermdev/waveterm/pkg/util/utilfn"
 	"github.com/wavetermdev/waveterm/pkg/wavebase"
@@ -60,8 +56,6 @@ const TelemetryTick = 2 * time.Minute
 const TelemetryInterval = 4 * time.Hour
 const TelemetryInitialCountsWait = 5 * time.Second
 const TelemetryCountsInterval = 1 * time.Hour
-const BackupCleanupTick = 2 * time.Minute
-const BackupCleanupInterval = 4 * time.Hour
 const InitialDiagnosticWait = 5 * time.Minute
 const DiagnosticTick = 10 * time.Minute
 
@@ -186,23 +180,6 @@ func setupTelemetryConfigHandler() {
 	})
 }
 
-func backupCleanupLoop() {
-	defer func() {
-		panichandler.PanicHandler("backupCleanupLoop", recover())
-	}()
-	var nextCleanup int64
-	for {
-		if time.Now().Unix() > nextCleanup {
-			nextCleanup = time.Now().Add(BackupCleanupInterval).Unix()
-			err := filebackup.CleanupOldBackups()
-			if err != nil {
-				log.Printf("error cleaning up old backups: %v\n", err)
-			}
-		}
-		time.Sleep(BackupCleanupTick)
-	}
-}
-
 func panicTelemetryHandler(panicName string) {
 	activity := wshrpc.ActivityUpdate{NumPanics: 1}
 	err := telemetry.UpdateActivity(context.Background(), activity)
@@ -242,15 +219,11 @@ func updateTelemetryCounts(lastCounts telemetrydata.TEventProps) telemetrydata.T
 
 	fullConfig := wconfig.GetWatcher().GetFullConfig()
 	customWidgets := fullConfig.CountCustomWidgets()
-	customAIPresets := fullConfig.CountCustomAIPresets()
 	customSettings := wconfig.CountCustomSettings()
-	customAIModes := fullConfig.CountCustomAIModes()
 
 	props.UserSet = &telemetrydata.TEventUserProps{
-		SettingsCustomWidgets:   customWidgets,
-		SettingsCustomAIPresets: customAIPresets,
-		SettingsCustomSettings:  customSettings,
-		SettingsCustomAIModes:   customAIModes,
+		SettingsCustomWidgets:  customWidgets,
+		SettingsCustomSettings: customSettings,
 	}
 
 	secretsCount, err := secretstore.CountSecrets()
@@ -313,11 +286,6 @@ func startupActivityUpdate(firstLaunch bool) {
 	}
 	autoUpdateChannel := telemetry.AutoUpdateChannel()
 	autoUpdateEnabled := telemetry.IsAutoUpdateEnabled()
-	shellType, shellVersion, shellErr := shellutil.DetectShellTypeAndVersion()
-	if shellErr != nil {
-		shellType = "error"
-		shellVersion = ""
-	}
 	userSetOnce := &telemetrydata.TEventUserProps{
 		ClientInitialVersion: "v" + WaveVersion,
 	}
@@ -343,8 +311,6 @@ func startupActivityUpdate(firstLaunch bool) {
 			ClientIsDev:         wavebase.IsDevMode(),
 			AutoUpdateChannel:   autoUpdateChannel,
 			AutoUpdateEnabled:   autoUpdateEnabled,
-			LocalShellType:      shellType,
-			LocalShellVersion:   shellVersion,
 			SettingsTransparent: fullConfig.Settings.WindowTransparent,
 		},
 		UserSetOnce: userSetOnce,
@@ -521,15 +487,6 @@ func main() {
 		return
 	}
 	panichandler.PanicTelemetryHandler = panicTelemetryHandler
-	go func() {
-		defer func() {
-			panichandler.PanicHandler("InitCustomShellStartupFiles", recover())
-		}()
-		err := shellutil.InitCustomShellStartupFiles()
-		if err != nil {
-			log.Printf("error initializing wsh and shell-integration files: %v\n", err)
-		}
-	}()
 	firstLaunch, err := wcore.EnsureInitialData()
 	if err != nil {
 		log.Printf("error ensuring initial data: %v\n", err)
@@ -549,25 +506,18 @@ func main() {
 		return
 	}
 
-	err = shellutil.FixupWaveZshHistory()
-	if err != nil {
-		log.Printf("error fixing up wave zsh history: %v\n", err)
-	}
 	createMainWshClient()
 	sigutil.InstallShutdownSignalHandlers(doShutdown)
 	sigutil.InstallSIGUSR1Handler()
 	startConfigWatcher()
-	aiusechat.InitAIModeConfigWatcher()
 	maybeStartPprofServer()
 	go stdinReadWatch()
 	go telemetryLoop()
 	go diagnosticLoop()
 	setupTelemetryConfigHandler()
 	go updateTelemetryCountsLoop()
-	go backupCleanupLoop()
 	go startupActivityUpdate(firstLaunch) // must be after startConfigWatcher()
 	blocklogger.InitBlockLogger()
-	jobcontroller.InitJobController()
 	wcore.InitTabIndicatorStore()
 	go func() {
 		defer func() {

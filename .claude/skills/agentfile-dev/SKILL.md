@@ -16,10 +16,9 @@ description: |
 - 不执行 `task package`，除非用户明确要构建安装包。
 - `http://localhost:5173/` 只是 Electron renderer 的 Vite dev server，不是用户应该打开的网页；真正的界面在 Agentfile Electron 窗口里。
 - Agentfile 按可持续编辑的本地应用处理，不在用户可见文案里区分发布渠道标签。
-- 数据/配置目录按平台隔离：
-  - macOS data: `~/Library/Application Support/waveterm2-dev`
-  - Windows data: `%LOCALAPPDATA%\waveterm2-dev\Data`
-  - config: `~/.config/waveterm2-dev`
+- 当前 fork 使用 Agentfile 数据/配置目录；开发版和正式版会复用同一套记录，旧 `waveterm2-dev` 只作为迁移来源：
+  - macOS data: `~/Library/Application Support/Agentfile`
+  - config: `~/.config/Agentfile`
 - 如果仓库有未提交改动，不要为了更新而 `reset`、`checkout --` 或强行覆盖。
 
 ## 标准流程
@@ -45,7 +44,7 @@ description: |
    - `<action>` 可用：`doctor`、`status`、`diagnose`、`install`、`run`、`build`、`update`、`reset-dev-data`。
 
 5. 验证。
-   - 看终端输出里是否出现 `waveterm2-dev`、`dev server running`。
+   - 看终端输出里是否出现 `Agentfile` 数据目录、`dev server running`。
    - 如果用户要你测试 UI，优先复用当前已启动的 Agentfile 窗口。
    - 如果已经运行，不要重复启动；直接用浏览器/Computer Use 检查现有开发版窗口和日志。
 
@@ -110,5 +109,5 @@ powershell -ExecutionPolicy Bypass -File scripts/agentfile-dev.ps1 run
 
 - 不运行 `task package`，除非用户明确要求安装包。
 - 不删除 `dist/`、`make/`，除非当前任务明确是重新打包。
-- 不清空开发版数据目录，除非用户明确说要重置测试数据。
-- 不把 `~/.config/waveterm2` 当成当前测试配置目录。
+- 不清空 Agentfile 数据目录，除非用户明确说要重置数据。
+- 不把 `~/.config/waveterm2` 或 `~/.config/waveterm2-dev` 当成当前配置目录。

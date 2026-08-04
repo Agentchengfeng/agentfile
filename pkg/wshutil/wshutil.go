@@ -51,7 +51,7 @@ const WaveJwtTokenVarName = wavebase.WaveJwtTokenVarName
 // JSON = must escape all ASCII control characters ([\x00-\x1F\x7F])
 // we can tell the difference between JSON and base64-JSON by the first character: '{' or not
 
-// for responses (terminal -> program), we'll use OSC 23199
+// for responses (client -> program), we'll use OSC 23199
 // same json format
 
 func copyOscPrefix(dst []byte, oscNum string) {
@@ -406,13 +406,6 @@ func GetInfo() wshrpc.RemoteInfo {
 		Shell:         getShell(),
 		HomeDir:       wavebase.GetHomeDir(),
 	}
-}
-
-func InstallRcFiles() error {
-	home := wavebase.GetHomeDir()
-	waveDir := filepath.Join(home, wavebase.RemoteWaveHomeDirName)
-	wshBinDir := filepath.Join(waveDir, wavebase.RemoteWshBinDirName)
-	return shellutil.InitRcFiles(waveDir, wshBinDir)
 }
 
 func SendErrCh[T any](err error) <-chan wshrpc.RespOrErrorUnion[T] {

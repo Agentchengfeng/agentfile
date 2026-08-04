@@ -10,7 +10,7 @@ Agentfile is a customized fork of Wave Terminal (v0.13.2-alpha.0). It's an Elect
 - VSCode-style tree file browser with drag-and-drop move
 - Removed AI button from tab bar
 - Block rename functionality
-- Data isolation from original Wave (uses `waveterm2` directories)
+- Agentfile-owned data/config directories (`Agentfile`) shared by development and packaged builds
 
 ## Project Skills
 
@@ -18,6 +18,17 @@ Agentfile is a customized fork of Wave Terminal (v0.13.2-alpha.0). It's an Elect
 - Use it when the user asks to start Agentfile, check whether it is running, debug startup/preload/main issues, or validate the local development environment.
 - Treat `http://localhost:5173/` as the Electron renderer dev server only. Do not present it as a user-facing web page; the actual product surface is the Agentfile Electron window.
 - Agentfile is treated as a continuously editable local app. Avoid user-facing release-channel labels unless the user explicitly asks about packaging or distribution.
+
+## Default Startup Behavior
+
+When the user says `启动` or asks to quickly start Agentfile from this repo:
+
+1. Run `.claude/skills/agentfile-dev/scripts/agentfile-dev.sh status` first. This is the non-destructive preflight and prevents duplicate dev servers.
+2. If `http://localhost:5173/` is already reachable, do not start another dev server. Report that Agentfile is already running and verify the Electron process/window if needed.
+3. If it is not running, start with `.claude/skills/agentfile-dev/scripts/agentfile-dev.sh run`. On macOS arm64 this resolves to `task electron:quickdev`.
+4. If a background launch exits with an empty log, retry in a foreground PTY so the real `electron-vite` startup output is visible.
+5. Treat startup as successful only after checking all three signals: renderer reachable at `http://localhost:5173/`, `wavesrv` process running, and an `Agentfile` Electron process/window visible via `ps`/`osascript`.
+6. Leave the user-facing interface as the Electron window. Mention `5173` only as a renderer readiness signal.
 
 ## Build Commands
 
@@ -124,8 +135,8 @@ waveEventSubscribe({
 
 #### Directory Preview Refresh Model
 
-- Local directory previews subscribe to backend `dirwatch` events. Remote directories do not have local `fsnotify`, so the frontend polls them every 2 seconds as a fallback.
-- Backend directory watches are recursive and reference-counted per block. This matters when the same block opens both a parent directory and an expanded child directory: unsubscribing the child must not tear down the parent's recursive watch.
+- Local directory previews subscribe to backend `dirwatch` events for the visible directory. Expanded subdirectories subscribe independently so opening a broad path like `~/Desktop` does not recursively watch every nested file and exhaust file descriptors.
+- Backend directory watches are reference-counted per exact directory path and block. Deleting or renaming a watched directory still cleans up descendant watches, but ordinary subscribe/unsubscribe does not recursively attach the whole tree.
 - Frontend auto-refresh is intentionally selective. `CREATE` / `REMOVE` / `RENAME` always refresh, but write-only events are ignored while sorting by `name` or `type` to avoid constant redraws during builds, logs, or repeated file writes.
 - Expanded subdirectories refresh independently. Automatic updates should reload only the affected directory instead of re-reading the full expanded tree.
 - Main implementation points:
@@ -156,7 +167,8 @@ Use `wsh://` protocol for file operations:
 
 ## Dev Environment Notes
 
-- **Data**: `~/Library/Application Support/waveterm2-dev`
+- **Data**: `~/Library/Application Support/Agentfile`
+- **Config**: `~/.config/Agentfile`
 - **Logs**: `waveapp.log` in data directory
 
 When dev server starts, set `WCLOUD_ENDPOINT` and `WCLOUD_WS_ENDPOINT` environment variables:
@@ -167,7 +179,7 @@ WCLOUD_ENDPOINT="https://api.waveterm.dev/central" WCLOUD_WS_ENDPOINT="wss://wsa
 ## Important: Testing Changes
 
 **不要关闭用户正在使用的 Agentfile 应用！** 测试代码修改时：
-1. 使用 `task dev` 启动 Agentfile（使用 waveterm2-dev 数据目录）
+1. 使用 `task dev` 启动 Agentfile（使用 `Agentfile` 数据目录）
 2. 不要关闭用户正在使用的 Agentfile 应用
 3. 只有用户明确要求打包时，才执行 `task package`
 
@@ -183,7 +195,7 @@ Block 元数据 (`block.meta`) 随 block 生命周期存在——tab 关闭时 b
 添加新 settings 字段流程：
 1. `pkg/wconfig/settingsconfig.go` → `SettingsType` 加字段（如 `PreviewBookmarks []any`）
 2. `task generate` → 自动更新 `frontend/types/gotypes.d.ts`
-3. 前端通过 `SetConfigCommand` 写入，数据保存到 `~/.config/waveterm2/settings.json`
+3. 前端通过 `SetConfigCommand` 写入，数据保存到 `~/.config/Agentfile/settings.json`
 
 注意：`SetBaseConfigValue` 会对 config key 做类型检查（`getConfigKeyType`），必须在 `SettingsType` 中声明字段后才能写入。复杂类型（数组/对象）用 `[]any` 避免 JSON 反序列化类型不匹配。
 

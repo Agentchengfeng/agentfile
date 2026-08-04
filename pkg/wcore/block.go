@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/wavetermdev/waveterm/pkg/blockcontroller"
 	"github.com/wavetermdev/waveterm/pkg/filestore"
-	"github.com/wavetermdev/waveterm/pkg/jobcontroller"
 	"github.com/wavetermdev/waveterm/pkg/panichandler"
 	"github.com/wavetermdev/waveterm/pkg/telemetry"
 	"github.com/wavetermdev/waveterm/pkg/telemetry/telemetrydata"
@@ -23,12 +22,26 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/wstore"
 )
 
-func CreateSubBlock(ctx context.Context, blockId string, blockDef *waveobj.BlockDef) (*waveobj.Block, error) {
+func validateBlockDefinition(blockDef *waveobj.BlockDef) error {
 	if blockDef == nil {
-		return nil, fmt.Errorf("blockDef is nil")
+		return fmt.Errorf("blockDef is nil")
 	}
 	if blockDef.Meta == nil || blockDef.Meta.GetString(waveobj.MetaKey_View, "") == "" {
-		return nil, fmt.Errorf("no view provided for new block")
+		return fmt.Errorf("no view provided for new block")
+	}
+	if blockDef.Meta.GetString(waveobj.MetaKey_View, "") == "term" {
+		return fmt.Errorf("terminal blocks have been removed")
+	}
+	controller := blockDef.Meta.GetString(waveobj.MetaKey_Controller, "")
+	if controller == "shell" || controller == "cmd" {
+		return fmt.Errorf("terminal controllers have been removed")
+	}
+	return nil
+}
+
+func CreateSubBlock(ctx context.Context, blockId string, blockDef *waveobj.BlockDef) (*waveobj.Block, error) {
+	if err := validateBlockDefinition(blockDef); err != nil {
+		return nil, err
 	}
 	blockData, err := createSubBlockObj(ctx, blockId, blockDef)
 	if err != nil {
@@ -74,11 +87,8 @@ func CreateBlockWithTelemetry(ctx context.Context, tabId string, blockDef *waveo
 			filestore.WFS.DeleteZone(ctx, newBlockOID)
 		}
 	}()
-	if blockDef == nil {
-		return nil, fmt.Errorf("blockDef is nil")
-	}
-	if blockDef.Meta == nil || blockDef.Meta.GetString(waveobj.MetaKey_View, "") == "" {
-		return nil, fmt.Errorf("no view provided for new block")
+	if err := validateBlockDefinition(blockDef); err != nil {
+		return nil, err
 	}
 	blockData, err := createBlockObj(ctx, tabId, blockDef, rtOpts)
 	if err != nil {
@@ -167,19 +177,6 @@ func DeleteBlock(ctx context.Context, blockId string, recursive bool) error {
 				return fmt.Errorf("error deleting subblock %s: %w", subBlockId, err)
 			}
 		}
-	}
-	if block.JobId != "" {
-		go func() {
-			defer func() {
-				panichandler.PanicHandler("DetachJobFromBlock", recover())
-			}()
-			detachCtx, cancelFn := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancelFn()
-			err := jobcontroller.DetachJobFromBlock(detachCtx, block.JobId, false)
-			if err != nil {
-				log.Printf("error detaching job from block %s: %v", blockId, err)
-			}
-		}()
 	}
 	parentBlockCount, err := deleteBlockObj(ctx, blockId)
 	if err != nil {

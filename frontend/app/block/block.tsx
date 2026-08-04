@@ -37,7 +37,6 @@ BlockRegistry.set("preview", PreviewModel);
 BlockRegistry.set("waveconfig", WaveConfigViewModel);
 
 const RetiredBlockViews = new Set([
-    "term",
     "web",
     "waveai",
     "cpuplot",
@@ -51,6 +50,9 @@ const RetiredBlockViews = new Set([
 ]);
 
 function makeViewModel(blockId: string, blockView: string, nodeModel: BlockNodeModel, tabModel: TabModel): ViewModel {
+    if (blockView === "term") {
+        return makeDefaultViewModel(blockId, blockView);
+    }
     const ctor = BlockRegistry.get(blockView);
     if (ctor != null) {
         return new ctor(blockId, nodeModel, tabModel);
@@ -70,6 +72,9 @@ function getViewElem(
 ): React.ReactElement {
     if (isBlank(blockView)) {
         return <CenteredDiv>无视图</CenteredDiv>;
+    }
+    if (blockView === "term") {
+        return <CenteredDiv>终端功能已移除</CenteredDiv>;
     }
     if (viewModel.viewComponent == null) {
         return <CenteredDiv>缺少视图组件</CenteredDiv>;

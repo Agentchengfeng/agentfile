@@ -152,7 +152,7 @@ const QuickTips = () => {
                             <KeyBinding keyDecl="Cmd:t" />
                         </div>
                         <div className="flex flex-col gap-0.5 p-2 rounded-md hover:bg-white/5 transition-colors">
-                            <span className="text-[15px]">New Terminal Block</span>
+                            <span className="text-[15px]">New File Preview Block</span>
                             <KeyBinding keyDecl="Cmd:n" />
                         </div>
                         <div className="flex flex-col gap-0.5 p-2 rounded-md hover:bg-white/5 transition-colors">
@@ -262,14 +262,6 @@ const QuickTips = () => {
                         </IconBox>
                         <span>
                             <b>Web View</b> - Click the gear in the web view to set your homepage
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-3 p-2 rounded-md hover:bg-white/5 transition-colors">
-                        <IconBox variant="secondary">
-                            <i className="fa-solid fa-sharp fa-cog fa-fw" />
-                        </IconBox>
-                        <span>
-                            <b>Terminal</b> - Click the gear in the terminal to set your terminal theme and font size
                         </span>
                     </div>
                 </div>

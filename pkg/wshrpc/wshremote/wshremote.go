@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"os"
 	"path/filepath"
 	"sync"
@@ -19,34 +18,25 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/wshutil"
 )
 
-type JobManagerConnection struct {
-	JobId     string
-	Conn      net.Conn
-	WshRpc    *wshutil.WshRpc
-	CleanupFn func()
-}
-
 type ServerImpl struct {
-	LogWriter     io.Writer
-	Router        *wshutil.WshRouter
-	RpcClient     *wshutil.WshRpc
-	IsLocal       bool
-	InitialEnv    map[string]string
-	JobManagerMap map[string]*JobManagerConnection
-	SockName      string
-	dirWatcher    *remoteDirWatcher
-	Lock          sync.Mutex
+	LogWriter  io.Writer
+	Router     *wshutil.WshRouter
+	RpcClient  *wshutil.WshRpc
+	IsLocal    bool
+	InitialEnv map[string]string
+	SockName   string
+	dirWatcher *remoteDirWatcher
+	Lock       sync.Mutex
 }
 
 func MakeRemoteRpcServerImpl(logWriter io.Writer, router *wshutil.WshRouter, rpcClient *wshutil.WshRpc, isLocal bool, initialEnv map[string]string, sockName string) *ServerImpl {
 	return &ServerImpl{
-		LogWriter:     logWriter,
-		Router:        router,
-		RpcClient:     rpcClient,
-		IsLocal:       isLocal,
-		InitialEnv:    initialEnv,
-		JobManagerMap: make(map[string]*JobManagerConnection),
-		SockName:      sockName,
+		LogWriter:  logWriter,
+		Router:     router,
+		RpcClient:  rpcClient,
+		IsLocal:    isLocal,
+		InitialEnv: initialEnv,
+		SockName:   sockName,
 	}
 }
 
@@ -83,10 +73,6 @@ func (impl *ServerImpl) StreamTestCommand(ctx context.Context) chan wshrpc.RespO
 
 func (*ServerImpl) RemoteGetInfoCommand(ctx context.Context) (wshrpc.RemoteInfo, error) {
 	return wshutil.GetInfo(), nil
-}
-
-func (*ServerImpl) RemoteInstallRcFilesCommand(ctx context.Context) error {
-	return wshutil.InstallRcFiles()
 }
 
 func (*ServerImpl) FetchSuggestionsCommand(ctx context.Context, data wshrpc.FetchSuggestionsData) (*wshrpc.FetchSuggestionsResponse, error) {

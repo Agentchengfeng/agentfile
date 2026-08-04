@@ -66,6 +66,10 @@
         position: relative;
         padding: 1px;
 
+        &:not(.block-no-highlight) {
+            background-color: var(--block-boundary-color);
+        }
+
         .block-frame-default-inner {
             background-color: var(--block-bg-color);
             width: 100%;

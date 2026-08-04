@@ -36,7 +36,6 @@ const (
 	RoutePrefix_FeBlock    = "feblock:"
 	RoutePrefix_Builder    = "builder:"
 	RoutePrefix_Link       = "link:"
-	RoutePrefix_Job        = "job:"
 	RoutePrefix_Bare       = "bare:"
 )
 
@@ -134,10 +133,6 @@ func MakeFeBlockRouteId(blockId string) string {
 
 func MakeBuilderRouteId(builderId string) string {
 	return "builder:" + builderId
-}
-
-func MakeJobRouteId(jobId string) string {
-	return "job:" + jobId
 }
 
 func MakeLinkRouteId(linkId baseds.LinkId) string {

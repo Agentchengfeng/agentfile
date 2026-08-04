@@ -5,7 +5,7 @@
         "email": "info@commandline.dev"
     },
     "productName": "Agentfile",
-    "description": "Open-source AI-native terminal and file workspace based on Wave Terminal",
+    "description": "Local file workspace based on Wave Terminal",
     "license": "Apache-2.0",
     "version": "0.13.2-alpha.0",
     "homepage": "https://github.com/Ceeon/agentfile",
@@ -20,7 +20,7 @@
     ],
     "scripts": {
         "dev": "electron-vite dev",
-        "start": "electron-vite preview",
+        "start": "electron .",
         "build:dev": "electron-vite build --mode development",
         "build:prod": "electron-vite build --mode production",
         "coverage": "vitest run --coverage",
@@ -80,12 +80,6 @@
         "@table-nav/core": "^0.0.7",
         "@table-nav/react": "^0.0.7",
         "@tanstack/react-table": "^8.21.3",
-        "@xterm/addon-fit": "^0.10.0",
-        "@xterm/addon-search": "^0.15.0",
-        "@xterm/addon-serialize": "^0.13.0",
-        "@xterm/addon-web-links": "^0.11.0",
-        "@xterm/addon-webgl": "^0.18.0",
-        "@xterm/xterm": "^5.5.0",
         "ai": "^5.0.92",
         "base64-js": "^1.5.1",
         "class-variance-authority": "^0.7.1",
@@ -146,7 +140,6 @@
     },
     "packageManager": "npm@10.9.2",
     "workspaces": [
-        "docs",
-        "tsunami/frontend"
+        "docs"
     ]
 }

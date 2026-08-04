@@ -215,12 +215,18 @@ export class WaveTabView extends WebContentsView {
     }
 }
 
-let MaxCacheSize = 10;
+const DefaultMaxTabCacheSize = 1;
+const HotSpareMinCacheSize = 5;
+
+let MaxCacheSize = DefaultMaxTabCacheSize;
 const wcvCache = new Map<string, WaveTabView>();
+let cacheEvictionTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function setMaxTabCacheSize(size: number) {
-    console.log("setMaxTabCacheSize", size);
-    MaxCacheSize = size;
+    const normalizedSize = Number.isFinite(size) ? Math.max(1, Math.floor(size)) : DefaultMaxTabCacheSize;
+    console.log("setMaxTabCacheSize", normalizedSize);
+    MaxCacheSize = normalizedSize;
+    checkAndEvictCache();
 }
 
 export function getWaveTabView(waveTabId: string): WaveTabView | undefined {
@@ -261,17 +267,36 @@ function checkAndEvictCache(): void {
         return;
     }
     const sorted = Array.from(wcvCache.values()).sort((a, b) => {
-        // Prioritize entries which are active
-        if (a.isActiveTab && !b.isActiveTab) {
-            return -1;
+        if (a.isActiveTab != b.isActiveTab) {
+            return a.isActiveTab ? 1 : -1;
         }
-        // Otherwise, sort by lastUsedTs
         return a.lastUsedTs - b.lastUsedTs;
     });
-    const now = Date.now();
-    for (let i = 0; i < sorted.length - MaxCacheSize; i++) {
-        tryEvictEntry(sorted[i].waveTabId);
+    let skippedFreshInactiveTab = false;
+    for (const tabView of sorted) {
+        if (wcvCache.size <= MaxCacheSize) {
+            break;
+        }
+        if (tabView.isActiveTab) {
+            continue;
+        }
+        if (!tryEvictEntry(tabView.waveTabId)) {
+            skippedFreshInactiveTab = true;
+        }
     }
+    if (wcvCache.size > MaxCacheSize && skippedFreshInactiveTab) {
+        scheduleCacheEviction();
+    }
+}
+
+function scheduleCacheEviction(): void {
+    if (cacheEvictionTimer != null) {
+        return;
+    }
+    cacheEvictionTimer = setTimeout(() => {
+        cacheEvictionTimer = null;
+        checkAndEvictCache();
+    }, 1000);
 }
 
 export function clearTabCache() {
@@ -350,7 +375,14 @@ function removeWaveTabView(waveTabId: string): void {
 
 let HotSpareTab: WaveTabView = null;
 
+function shouldUseHotSpareTab(): boolean {
+    return MaxCacheSize >= HotSpareMinCacheSize;
+}
+
 export function ensureHotSpareTab(fullConfig: FullConfigType) {
+    if (!shouldUseHotSpareTab()) {
+        return;
+    }
     console.log("ensureHotSpareTab");
     if (HotSpareTab == null) {
         HotSpareTab = new WaveTabView(fullConfig);
@@ -358,8 +390,10 @@ export function ensureHotSpareTab(fullConfig: FullConfigType) {
 }
 
 export function getSpareTab(fullConfig: FullConfigType): WaveTabView {
-    setTimeout(() => ensureHotSpareTab(fullConfig), 500);
-    if (HotSpareTab != null) {
+    if (shouldUseHotSpareTab()) {
+        setTimeout(() => ensureHotSpareTab(fullConfig), 500);
+    }
+    if (shouldUseHotSpareTab() && HotSpareTab != null) {
         const rtn = HotSpareTab;
         HotSpareTab = null;
         console.log("getSpareTab: returning hotspare");

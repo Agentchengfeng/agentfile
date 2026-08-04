@@ -142,19 +142,19 @@ func serverRunRouter() error {
 	log.Printf("starting connserver router")
 	router := wshutil.NewWshRouter()
 	ConnServerWshRouter = router
-	termProxy := wshutil.MakeRpcProxy("connserver-term")
+	rpcProxy := wshutil.MakeRpcProxy("connserver")
 	rawCh := make(chan []byte, wshutil.DefaultOutputChSize)
 	go func() {
 		defer func() {
 			panichandler.PanicHandler("serverRunRouter:Parse", recover())
 		}()
-		packetparser.Parse(os.Stdin, termProxy.FromRemoteCh, rawCh)
+		packetparser.Parse(os.Stdin, rpcProxy.FromRemoteCh, rawCh)
 	}()
 	go func() {
 		defer func() {
 			panichandler.PanicHandler("serverRunRouter:WritePackets", recover())
 		}()
-		for msg := range termProxy.ToRemoteCh {
+		for msg := range rpcProxy.ToRemoteCh {
 			packetparser.WritePacket(os.Stdout, msg)
 		}
 	}()
@@ -170,7 +170,7 @@ func serverRunRouter() error {
 			// ignore
 		}
 	}()
-	router.RegisterUpstream(termProxy)
+	router.RegisterUpstream(rpcProxy)
 
 	sockName := getRemoteDomainSocketName()
 
@@ -393,13 +393,6 @@ func serverRun(cmd *cobra.Command, args []string) error {
 			fmt.Fprintf(logFile, "--conn parameter is required\n")
 		}
 		return fmt.Errorf("--conn parameter is required")
-	}
-	installErr := wshutil.InstallRcFiles()
-	if installErr != nil {
-		if logFile != nil {
-			fmt.Fprintf(logFile, "error installing rc files: %v\n", installErr)
-		}
-		log.Printf("error installing rc files: %v", installErr)
 	}
 	sigutil.InstallSIGUSR1Handler()
 	if connServerRouter {

@@ -12,29 +12,9 @@ class RpcApiType {
         return client.wshRpcCall("activity", data, opts);
     }
 
-    // command "aisendmessage" [call]
-    AiSendMessageCommand(client: WshClient, data: AiMessageData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("aisendmessage", data, opts);
-    }
-
     // command "authenticate" [call]
     AuthenticateCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<CommandAuthenticateRtnData> {
         return client.wshRpcCall("authenticate", data, opts);
-    }
-
-    // command "authenticatejobmanager" [call]
-    AuthenticateJobManagerCommand(client: WshClient, data: CommandAuthenticateJobManagerData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("authenticatejobmanager", data, opts);
-    }
-
-    // command "authenticatejobmanagerverify" [call]
-    AuthenticateJobManagerVerifyCommand(client: WshClient, data: CommandAuthenticateJobManagerData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("authenticatejobmanagerverify", data, opts);
-    }
-
-    // command "authenticatetojobmanager" [call]
-    AuthenticateToJobManagerCommand(client: WshClient, data: CommandAuthenticateToJobData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("authenticatetojobmanager", data, opts);
     }
 
     // command "authenticatetoken" [call]
@@ -52,11 +32,6 @@ class RpcApiType {
         return client.wshRpcCall("blockinfo", data, opts);
     }
 
-    // command "blockjobstatus" [call]
-    BlockJobStatusCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<BlockJobStatusData> {
-        return client.wshRpcCall("blockjobstatus", data, opts);
-    }
-
     // command "blockslist" [call]
     BlocksListCommand(client: WshClient, data: BlocksListRequest, opts?: RpcOpts): Promise<BlocksListEntry[]> {
         return client.wshRpcCall("blockslist", data, opts);
@@ -65,11 +40,6 @@ class RpcApiType {
     // command "captureblockscreenshot" [call]
     CaptureBlockScreenshotCommand(client: WshClient, data: CommandCaptureBlockScreenshotData, opts?: RpcOpts): Promise<string> {
         return client.wshRpcCall("captureblockscreenshot", data, opts);
-    }
-
-    // command "checkgoversion" [call]
-    CheckGoVersionCommand(client: WshClient, opts?: RpcOpts): Promise<CommandCheckGoVersionRtnData> {
-        return client.wshRpcCall("checkgoversion", null, opts);
     }
 
     // command "connconnect" [call]
@@ -147,19 +117,9 @@ class RpcApiType {
         return client.wshRpcCall("createsubblock", data, opts);
     }
 
-    // command "deleteappfile" [call]
-    DeleteAppFileCommand(client: WshClient, data: CommandDeleteAppFileData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("deleteappfile", data, opts);
-    }
-
     // command "deleteblock" [call]
     DeleteBlockCommand(client: WshClient, data: CommandDeleteBlockData, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("deleteblock", data, opts);
-    }
-
-    // command "deletebuilder" [call]
-    DeleteBuilderCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("deletebuilder", data, opts);
     }
 
     // command "deletesubblock" [call]
@@ -302,11 +262,6 @@ class RpcApiType {
         return client.wshRpcStream("filereadstream", data, opts);
     }
 
-    // command "filerestorebackup" [call]
-    FileRestoreBackupCommand(client: WshClient, data: CommandFileRestoreBackupData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("filerestorebackup", data, opts);
-    }
-
     // command "filewrite" [call]
     FileWriteCommand(client: WshClient, data: FileData, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("filewrite", data, opts);
@@ -330,16 +285,6 @@ class RpcApiType {
     // command "getallvars" [call]
     GetAllVarsCommand(client: WshClient, data: CommandVarData, opts?: RpcOpts): Promise<CommandVarResponseData[]> {
         return client.wshRpcCall("getallvars", data, opts);
-    }
-
-    // command "getbuilderoutput" [call]
-    GetBuilderOutputCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<string[]> {
-        return client.wshRpcCall("getbuilderoutput", data, opts);
-    }
-
-    // command "getbuilderstatus" [call]
-    GetBuilderStatusCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<BuilderStatusData> {
-        return client.wshRpcCall("getbuilderstatus", data, opts);
     }
 
     // command "getfullconfig" [call]
@@ -397,116 +342,6 @@ class RpcApiType {
         return client.wshRpcCall("getvar", data, opts);
     }
 
-    // command "getwaveaichat" [call]
-    GetWaveAIChatCommand(client: WshClient, data: CommandGetWaveAIChatData, opts?: RpcOpts): Promise<UIChat> {
-        return client.wshRpcCall("getwaveaichat", data, opts);
-    }
-
-    // command "getwaveaimodeconfig" [call]
-    GetWaveAIModeConfigCommand(client: WshClient, opts?: RpcOpts): Promise<AIModeConfigUpdate> {
-        return client.wshRpcCall("getwaveaimodeconfig", null, opts);
-    }
-
-    // command "getwaveairatelimit" [call]
-    GetWaveAIRateLimitCommand(client: WshClient, opts?: RpcOpts): Promise<RateLimitInfo> {
-        return client.wshRpcCall("getwaveairatelimit", null, opts);
-    }
-
-    // command "jobcmdexited" [call]
-    JobCmdExitedCommand(client: WshClient, data: CommandJobCmdExitedData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcmdexited", data, opts);
-    }
-
-    // command "jobcontrollerattachjob" [call]
-    JobControllerAttachJobCommand(client: WshClient, data: CommandJobControllerAttachJobData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerattachjob", data, opts);
-    }
-
-    // command "jobcontrollerconnectedjobs" [call]
-    JobControllerConnectedJobsCommand(client: WshClient, opts?: RpcOpts): Promise<string[]> {
-        return client.wshRpcCall("jobcontrollerconnectedjobs", null, opts);
-    }
-
-    // command "jobcontrollerdeletejob" [call]
-    JobControllerDeleteJobCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerdeletejob", data, opts);
-    }
-
-    // command "jobcontrollerdetachjob" [call]
-    JobControllerDetachJobCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerdetachjob", data, opts);
-    }
-
-    // command "jobcontrollerdisconnectjob" [call]
-    JobControllerDisconnectJobCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerdisconnectjob", data, opts);
-    }
-
-    // command "jobcontrollerexitjob" [call]
-    JobControllerExitJobCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerexitjob", data, opts);
-    }
-
-    // command "jobcontrollergetalljobmanagerstatus" [call]
-    JobControllerGetAllJobManagerStatusCommand(client: WshClient, opts?: RpcOpts): Promise<JobManagerStatusUpdate[]> {
-        return client.wshRpcCall("jobcontrollergetalljobmanagerstatus", null, opts);
-    }
-
-    // command "jobcontrollerlist" [call]
-    JobControllerListCommand(client: WshClient, opts?: RpcOpts): Promise<Job[]> {
-        return client.wshRpcCall("jobcontrollerlist", null, opts);
-    }
-
-    // command "jobcontrollerreconnectjob" [call]
-    JobControllerReconnectJobCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerreconnectjob", data, opts);
-    }
-
-    // command "jobcontrollerreconnectjobsforconn" [call]
-    JobControllerReconnectJobsForConnCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobcontrollerreconnectjobsforconn", data, opts);
-    }
-
-    // command "jobcontrollerstartjob" [call]
-    JobControllerStartJobCommand(client: WshClient, data: CommandJobControllerStartJobData, opts?: RpcOpts): Promise<string> {
-        return client.wshRpcCall("jobcontrollerstartjob", data, opts);
-    }
-
-    // command "jobinput" [call]
-    JobInputCommand(client: WshClient, data: CommandJobInputData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobinput", data, opts);
-    }
-
-    // command "jobprepareconnect" [call]
-    JobPrepareConnectCommand(client: WshClient, data: CommandJobPrepareConnectData, opts?: RpcOpts): Promise<CommandJobConnectRtnData> {
-        return client.wshRpcCall("jobprepareconnect", data, opts);
-    }
-
-    // command "jobstartstream" [call]
-    JobStartStreamCommand(client: WshClient, data: CommandJobStartStreamData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("jobstartstream", data, opts);
-    }
-
-    // command "listallappfiles" [call]
-    ListAllAppFilesCommand(client: WshClient, data: CommandListAllAppFilesData, opts?: RpcOpts): Promise<CommandListAllAppFilesRtnData> {
-        return client.wshRpcCall("listallappfiles", data, opts);
-    }
-
-    // command "listallapps" [call]
-    ListAllAppsCommand(client: WshClient, opts?: RpcOpts): Promise<AppInfo[]> {
-        return client.wshRpcCall("listallapps", null, opts);
-    }
-
-    // command "listalleditableapps" [call]
-    ListAllEditableAppsCommand(client: WshClient, opts?: RpcOpts): Promise<AppInfo[]> {
-        return client.wshRpcCall("listalleditableapps", null, opts);
-    }
-
-    // command "makedraftfromlocal" [call]
-    MakeDraftFromLocalCommand(client: WshClient, data: CommandMakeDraftFromLocalData, opts?: RpcOpts): Promise<CommandMakeDraftFromLocalRtnData> {
-        return client.wshRpcCall("makedraftfromlocal", data, opts);
-    }
-
     // command "message" [call]
     MessageCommand(client: WshClient, data: CommandMessageData, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("message", data, opts);
@@ -527,24 +362,9 @@ class RpcApiType {
         return client.wshRpcCall("path", data, opts);
     }
 
-    // command "publishapp" [call]
-    PublishAppCommand(client: WshClient, data: CommandPublishAppData, opts?: RpcOpts): Promise<CommandPublishAppRtnData> {
-        return client.wshRpcCall("publishapp", data, opts);
-    }
-
-    // command "readappfile" [call]
-    ReadAppFileCommand(client: WshClient, data: CommandReadAppFileData, opts?: RpcOpts): Promise<CommandReadAppFileRtnData> {
-        return client.wshRpcCall("readappfile", data, opts);
-    }
-
     // command "recordtevent" [call]
     RecordTEventCommand(client: WshClient, data: TEvent, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("recordtevent", data, opts);
-    }
-
-    // command "remotedisconnectfromjobmanager" [call]
-    RemoteDisconnectFromJobManagerCommand(client: WshClient, data: CommandRemoteDisconnectFromJobManagerData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("remotedisconnectfromjobmanager", data, opts);
     }
 
     // command "remotefilecopy" [call]
@@ -582,11 +402,6 @@ class RpcApiType {
         return client.wshRpcCall("remotegetinfo", null, opts);
     }
 
-    // command "remoteinstallrcfiles" [call]
-    RemoteInstallRcFilesCommand(client: WshClient, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("remoteinstallrcfiles", null, opts);
-    }
-
     // command "remotelistentries" [responsestream]
 	RemoteListEntriesCommand(client: WshClient, data: CommandRemoteListEntriesData, opts?: RpcOpts): AsyncGenerator<CommandRemoteListEntriesRtnData, void, boolean> {
         return client.wshRpcStream("remotelistentries", data, opts);
@@ -595,16 +410,6 @@ class RpcApiType {
     // command "remotemkdir" [call]
     RemoteMkdirCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("remotemkdir", data, opts);
-    }
-
-    // command "remotereconnecttojobmanager" [call]
-    RemoteReconnectToJobManagerCommand(client: WshClient, data: CommandRemoteReconnectToJobManagerData, opts?: RpcOpts): Promise<CommandRemoteReconnectToJobManagerRtnData> {
-        return client.wshRpcCall("remotereconnecttojobmanager", data, opts);
-    }
-
-    // command "remotestartjob" [call]
-    RemoteStartJobCommand(client: WshClient, data: CommandRemoteStartJobData, opts?: RpcOpts): Promise<CommandStartJobRtnData> {
-        return client.wshRpcCall("remotestartjob", data, opts);
     }
 
     // command "remotestreamcpudata" [responsestream]
@@ -617,29 +422,14 @@ class RpcApiType {
         return client.wshRpcStream("remotestreamfile", data, opts);
     }
 
-    // command "remoteterminatejobmanager" [call]
-    RemoteTerminateJobManagerCommand(client: WshClient, data: CommandRemoteTerminateJobManagerData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("remoteterminatejobmanager", data, opts);
-    }
-
     // command "remotewritefile" [call]
     RemoteWriteFileCommand(client: WshClient, data: FileData, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("remotewritefile", data, opts);
     }
 
-    // command "renameappfile" [call]
-    RenameAppFileCommand(client: WshClient, data: CommandRenameAppFileData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("renameappfile", data, opts);
-    }
-
     // command "resolveids" [call]
     ResolveIdsCommand(client: WshClient, data: CommandResolveIdsData, opts?: RpcOpts): Promise<CommandResolveIdsRtnData> {
         return client.wshRpcCall("resolveids", data, opts);
-    }
-
-    // command "restartbuilderandwait" [call]
-    RestartBuilderAndWaitCommand(client: WshClient, data: CommandRestartBuilderAndWaitData, opts?: RpcOpts): Promise<RestartBuilderAndWaitResult> {
-        return client.wshRpcCall("restartbuilderandwait", data, opts);
     }
 
     // command "routeannounce" [call]
@@ -697,21 +487,6 @@ class RpcApiType {
         return client.wshRpcCall("setvar", data, opts);
     }
 
-    // command "startbuilder" [call]
-    StartBuilderCommand(client: WshClient, data: CommandStartBuilderData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("startbuilder", data, opts);
-    }
-
-    // command "startjob" [call]
-    StartJobCommand(client: WshClient, data: CommandStartJobData, opts?: RpcOpts): Promise<CommandStartJobRtnData> {
-        return client.wshRpcCall("startjob", data, opts);
-    }
-
-    // command "stopbuilder" [call]
-    StopBuilderCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("stopbuilder", data, opts);
-    }
-
     // command "streamcpudata" [responsestream]
 	StreamCpuDataCommand(client: WshClient, data: CpuDataRequest, opts?: RpcOpts): AsyncGenerator<TimeSeriesData, void, boolean> {
         return client.wshRpcStream("streamcpudata", data, opts);
@@ -732,64 +507,14 @@ class RpcApiType {
         return client.wshRpcStream("streamtest", null, opts);
     }
 
-    // command "streamwaveai" [responsestream]
-	StreamWaveAiCommand(client: WshClient, data: WaveAIStreamRequest, opts?: RpcOpts): AsyncGenerator<WaveAIPacketType, void, boolean> {
-        return client.wshRpcStream("streamwaveai", data, opts);
-    }
-
-    // command "termgetscrollbacklines" [call]
-    TermGetScrollbackLinesCommand(client: WshClient, data: CommandTermGetScrollbackLinesData, opts?: RpcOpts): Promise<CommandTermGetScrollbackLinesRtnData> {
-        return client.wshRpcCall("termgetscrollbacklines", data, opts);
-    }
-
     // command "test" [call]
     TestCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("test", data, opts);
     }
 
-    // command "vdomasyncinitiation" [call]
-    VDomAsyncInitiationCommand(client: WshClient, data: VDomAsyncInitiationRequest, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("vdomasyncinitiation", data, opts);
-    }
-
-    // command "vdomcreatecontext" [call]
-    VDomCreateContextCommand(client: WshClient, data: VDomCreateContext, opts?: RpcOpts): Promise<ORef> {
-        return client.wshRpcCall("vdomcreatecontext", data, opts);
-    }
-
-    // command "vdomrender" [responsestream]
-	VDomRenderCommand(client: WshClient, data: VDomFrontendUpdate, opts?: RpcOpts): AsyncGenerator<VDomBackendUpdate, void, boolean> {
-        return client.wshRpcStream("vdomrender", data, opts);
-    }
-
-    // command "vdomurlrequest" [responsestream]
-	VDomUrlRequestCommand(client: WshClient, data: VDomUrlRequestData, opts?: RpcOpts): AsyncGenerator<VDomUrlRequestResponse, void, boolean> {
-        return client.wshRpcStream("vdomurlrequest", data, opts);
-    }
-
     // command "waitforroute" [call]
     WaitForRouteCommand(client: WshClient, data: CommandWaitForRouteData, opts?: RpcOpts): Promise<boolean> {
         return client.wshRpcCall("waitforroute", data, opts);
-    }
-
-    // command "waveaiaddcontext" [call]
-    WaveAIAddContextCommand(client: WshClient, data: CommandWaveAIAddContextData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("waveaiaddcontext", data, opts);
-    }
-
-    // command "waveaienabletelemetry" [call]
-    WaveAIEnableTelemetryCommand(client: WshClient, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("waveaienabletelemetry", null, opts);
-    }
-
-    // command "waveaigettooldiff" [call]
-    WaveAIGetToolDiffCommand(client: WshClient, data: CommandWaveAIGetToolDiffData, opts?: RpcOpts): Promise<CommandWaveAIGetToolDiffRtnData> {
-        return client.wshRpcCall("waveaigettooldiff", data, opts);
-    }
-
-    // command "waveaitoolapprove" [call]
-    WaveAIToolApproveCommand(client: WshClient, data: CommandWaveAIToolApproveData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("waveaitoolapprove", data, opts);
     }
 
     // command "wavefilereadstream" [call]
@@ -810,21 +535,6 @@ class RpcApiType {
     // command "workspacelist" [call]
     WorkspaceListCommand(client: WshClient, opts?: RpcOpts): Promise<WorkspaceInfoData[]> {
         return client.wshRpcCall("workspacelist", null, opts);
-    }
-
-    // command "writeappfile" [call]
-    WriteAppFileCommand(client: WshClient, data: CommandWriteAppFileData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("writeappfile", data, opts);
-    }
-
-    // command "writeappgofile" [call]
-    WriteAppGoFileCommand(client: WshClient, data: CommandWriteAppGoFileData, opts?: RpcOpts): Promise<CommandWriteAppGoFileRtnData> {
-        return client.wshRpcCall("writeappgofile", data, opts);
-    }
-
-    // command "writeappsecretbindings" [call]
-    WriteAppSecretBindingsCommand(client: WshClient, data: CommandWriteAppSecretBindingsData, opts?: RpcOpts): Promise<void> {
-        return client.wshRpcCall("writeappsecretbindings", data, opts);
     }
 
     // command "writetempfile" [call]

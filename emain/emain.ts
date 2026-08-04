@@ -11,7 +11,6 @@ import { fireAndForget, sleep } from "../frontend/util/util";
 import { AuthKey, configureAuthKeyRequestInjection } from "./authkey";
 import {
     getActivityState,
-    getAndClearTermCommandsRun,
     getForceQuit,
     getGlobalIsRelaunching,
     getUserConfirmedQuit,
@@ -175,20 +174,11 @@ function logActiveState() {
         }
         activity.displays = getActivityDisplays();
 
-        const termCmdCount = getAndClearTermCommandsRun();
-        if (termCmdCount > 0) {
-            activity.termcommandsrun = termCmdCount;
-        }
-
         const props: TEventProps = {
             "activity:activeminutes": activity.activeminutes,
             "activity:fgminutes": activity.fgminutes,
             "activity:openminutes": activity.openminutes,
         };
-        if (termCmdCount > 0) {
-            props["activity:termcommandsrun"] = termCmdCount;
-        }
-
         try {
             await RpcApi.ActivityCommand(ElectronWshClient, activity, { noresponse: true });
             await RpcApi.RecordTEventCommand(
@@ -351,6 +341,9 @@ async function appMain() {
     }
     const fullConfig = await RpcApi.GetFullConfigCommand(ElectronWshClient);
     checkIfRunningUnderARM64Translation(fullConfig);
+    if (fullConfig?.settings?.["window:maxtabcachesize"] != null) {
+        setMaxTabCacheSize(fullConfig.settings["window:maxtabcachesize"]);
+    }
     ensureHotSpareTab(fullConfig);
     await relaunchBrowserWindows();
     setTimeout(runActiveTimer, 5000); // start active timer, wait 5s just to be safe
@@ -360,9 +353,6 @@ async function appMain() {
     makeDockTaskbar();
     await configureAutoUpdater();
     setGlobalIsStarting(false);
-    if (fullConfig?.settings?.["window:maxtabcachesize"] != null) {
-        setMaxTabCacheSize(fullConfig.settings["window:maxtabcachesize"]);
-    }
 
     electronApp.on("activate", () => {
         const allWindows = getAllWaveWindows();

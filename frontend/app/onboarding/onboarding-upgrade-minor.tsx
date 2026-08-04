@@ -138,8 +138,8 @@ const UpgradeOnboardingMinor = () => {
                             </div>
                             <div className="text-secondary leading-relaxed max-w-[600px]">
                                 <p className="mb-4">
-                                    Wave AI is your terminal assistant with full context. It can read your terminal
-                                    output, analyze widgets, read and write files, and help you solve
+                                    Wave AI is your workspace assistant with file context. It can analyze widgets,
+                                    read and write files, and help you solve
                                     problems&nbsp;faster.
                                 </p>
                                 <p className="mb-4">

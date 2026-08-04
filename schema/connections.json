@@ -24,21 +24,6 @@
         "display:order": {
           "type": "number"
         },
-        "term:*": {
-          "type": "boolean"
-        },
-        "term:fontsize": {
-          "type": "number"
-        },
-        "term:fontfamily": {
-          "type": "string"
-        },
-        "term:theme": {
-          "type": "string"
-        },
-        "term:durable": {
-          "type": "boolean"
-        },
         "cmd:env": {
           "additionalProperties": {
             "type": "string"

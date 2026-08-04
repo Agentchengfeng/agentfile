@@ -10,12 +10,11 @@ import { RpcApi } from "@/app/store/wshclientapi";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { isMacOS } from "@/util/platformutil";
 import { useEffect, useState } from "react";
-import { FakeChat } from "./fakechat";
 import { EditBashrcCommand, ViewLogoCommand, ViewShortcutsCommand } from "./onboarding-command";
 import { CurrentOnboardingVersion } from "./onboarding-common";
 import { FakeLayout } from "./onboarding-layout";
 
-type FeaturePageName = "waveai" | "magnify" | "files";
+type FeaturePageName = "magnify" | "files";
 
 const OnboardingFooter = ({
     currentStep,
@@ -59,91 +58,6 @@ const OnboardingFooter = ({
                 </button>
             )}
         </footer>
-    );
-};
-
-const WaveAIPage = ({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) => {
-    const isMac = isMacOS();
-    const shortcutKey = isMac ? "⌘-Shift-A" : "Alt-Shift-A";
-    const [fireClicked, setFireClicked] = useState(false);
-
-    const handleFireClick = () => {
-        setFireClicked(!fireClicked);
-        if (!fireClicked) {
-            RpcApi.RecordTEventCommand(TabRpcClient, {
-                event: "onboarding:fire",
-                props: {
-                    "onboarding:feature": "waveai",
-                    "onboarding:version": CurrentOnboardingVersion,
-                },
-            });
-        }
-    };
-
-    return (
-        <div className="flex flex-col h-full">
-            <header className="flex items-center gap-4 mb-6 w-full unselectable flex-shrink-0">
-                <div>
-                    <Logo />
-                </div>
-                <div className="text-[25px] font-normal text-foreground">AI 助手</div>
-            </header>
-            <div className="flex-1 flex flex-row gap-0 min-h-0">
-                <div className="flex-1 flex flex-col items-center justify-center gap-8 pr-6 unselectable">
-                    <div className="flex flex-col items-start gap-6 max-w-md">
-                        <div className="flex h-[52px] px-3 items-center rounded-lg bg-hover text-accent text-[24px]">
-                            <i className="fa fa-sparkles" />
-                            <span className="font-bold ml-2 font-mono">AI</span>
-                        </div>
-
-                        <div className="flex flex-col items-start gap-4 text-secondary">
-                            <p>
-                                AI 助手是你的上下文工作助手。它可以读取终端输出、分析组件、读写文件，并帮助你更快解决问题。
-                            </p>
-
-                            <div className="flex items-start gap-3 w-full">
-                                <i className="fa fa-sparkles text-accent text-lg mt-1 flex-shrink-0" />
-                                <p>
-                                    通过头部的{" "}
-                                    <span className="inline-flex h-[26px] px-1.5 items-center rounded-md box-border bg-hover text-accent text-[12px] align-middle">
-                                        <i className="fa fa-sparkles" />
-                                        <span className="font-bold ml-1 font-mono">AI</span>
-                                    </span>
-                                    按钮切换 AI 面板（左上角）
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-3 w-full">
-                                <i className="fa fa-keyboard text-accent text-lg mt-1 flex-shrink-0" />
-                                <p>
-                                    也可以使用快捷键{" "}
-                                    <span className="font-mono font-semibold text-foreground whitespace-nowrap">
-                                        {shortcutKey}
-                                    </span>{" "}
-                                    快速切换
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-3 w-full">
-                                <i className="fa fa-key text-accent text-lg mt-1 flex-shrink-0" />
-                                <p>
-                                    你可以自带 API Key，或通过 Ollama、LM Studio 等 OpenAI 兼容提供方运行本地模型
-                                </p>
-                            </div>
-
-                            <EmojiButton emoji="🔥" isClicked={fireClicked} onClick={handleFireClick} />
-                        </div>
-                    </div>
-                </div>
-                <div className="w-[2px] bg-border flex-shrink-0"></div>
-                <div className="flex items-center justify-center pl-6 flex-shrink-0 w-[400px]">
-                    <div className="w-full h-[400px] bg-background rounded border border-border/50 overflow-hidden">
-                        <FakeChat />
-                    </div>
-                </div>
-            </div>
-            <OnboardingFooter currentStep={1} totalSteps={3} onNext={onNext} onSkip={onSkip} />
-        </div>
     );
 };
 
@@ -200,7 +114,7 @@ const MagnifyBlocksPage = ({
                     <FakeLayout />
                 </div>
             </div>
-            <OnboardingFooter currentStep={2} totalSteps={3} onNext={onNext} onPrev={onPrev} onSkip={onSkip} />
+            <OnboardingFooter currentStep={1} totalSteps={2} onNext={onNext} onPrev={onPrev} onSkip={onSkip} />
         </div>
     );
 };
@@ -292,13 +206,13 @@ const FilesPage = ({ onFinish, onPrev }: { onFinish: () => void; onPrev?: () => 
                     {commands[commandIndex](handleCommandComplete)}
                 </div>
             </div>
-            <OnboardingFooter currentStep={3} totalSteps={3} onNext={onFinish} onPrev={onPrev} />
+            <OnboardingFooter currentStep={2} totalSteps={2} onNext={onFinish} onPrev={onPrev} />
         </div>
     );
 };
 
 export const OnboardingFeatures = ({ onComplete }: { onComplete: () => void }) => {
-    const [currentPage, setCurrentPage] = useState<FeaturePageName>("waveai");
+    const [currentPage, setCurrentPage] = useState<FeaturePageName>("magnify");
 
     useEffect(() => {
         const clientId = ClientModel.getInstance().clientId;
@@ -315,17 +229,13 @@ export const OnboardingFeatures = ({ onComplete }: { onComplete: () => void }) =
     }, []);
 
     const handleNext = () => {
-        if (currentPage === "waveai") {
-            setCurrentPage("magnify");
-        } else if (currentPage === "magnify") {
+        if (currentPage === "magnify") {
             setCurrentPage("files");
         }
     };
 
     const handlePrev = () => {
-        if (currentPage === "magnify") {
-            setCurrentPage("waveai");
-        } else if (currentPage === "files") {
+        if (currentPage === "files") {
             setCurrentPage("magnify");
         }
     };
@@ -344,9 +254,6 @@ export const OnboardingFeatures = ({ onComplete }: { onComplete: () => void }) =
 
     let pageComp: React.JSX.Element = null;
     switch (currentPage) {
-        case "waveai":
-            pageComp = <WaveAIPage onNext={handleNext} onSkip={handleSkip} />;
-            break;
         case "magnify":
             pageComp = <MagnifyBlocksPage onNext={handleNext} onSkip={handleSkip} onPrev={handlePrev} />;
             break;

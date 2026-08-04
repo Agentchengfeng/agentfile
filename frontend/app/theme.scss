@@ -9,6 +9,7 @@
     --grey-text-color: #6b7280;
     --main-bg-color: #ffffff;
     --border-color: rgba(15, 23, 42, 0.16);
+    --block-boundary-color: rgba(15, 23, 42, 0.18);
     --base-font: normal 15px / normal "Inter", sans-serif;
     --fixed-font: normal 13px / normal "Hack", monospace;
     --accent-color: rgb(88, 193, 66);
@@ -45,7 +46,6 @@
 
     /* z-index values */
     --zindex-header-hover: 100;
-    --zindex-termstickers: 20;
     --zindex-modal: 2;
     --zindex-modal-wrapper: 500;
     --zindex-modal-backdrop: 1;
@@ -67,17 +67,6 @@
     --zindex-block-mask-inner: 10;
     --zindex-flash-error-container: 550;
     --zindex-app-background: -1;
-
-    // z-indexes in xterm.css
-    // xterm-helpers: 5
-    // xterm-helper-textarea: -5
-    // composition-view: 1
-    // xterm-message: 10
-    // xterm-decoration: 6
-    // xterm-decoration-top-layer: 7
-    // xterm-decoration-overview-ruler: 8
-    // xterm-decoration-top: 2
-    --zindex-xterm-viewport-overlay: 5; // Viewport contains the scrollbar
 
     // modal colors
     --modal-bg-color: #ffffff;
@@ -119,35 +108,9 @@
 
     --bulb-color: rgb(255, 221, 51);
 
-    // term colors (16 + 6) form the base terminal theme
-    // for consistency these colors should be used by plugins/applications
-    --term-black: #24292f;
-    --term-red: #cf222e;
-    --term-green: #1a7f37;
-    --term-yellow: #9a6700;
-    --term-blue: #0969da;
-    --term-magenta: #8250df;
-    --term-cyan: #1b7c83;
-    --term-white: #57606a;
-    --term-bright-black: #6e7781;
-    --term-bright-red: #a40e26;
-    --term-bright-green: #116329;
-    --term-bright-yellow: #7d4e00;
-    --term-bright-blue: #0550ae;
-    --term-bright-magenta: #6639ba;
-    --term-bright-cyan: #0f5c63;
-    --term-bright-white: #24292f;
-
-    --term-gray: #6e7781; // not an official terminal color
-    --term-cmdtext: #1f2328;
-    --term-foreground: #1f2328;
-    --term-background: #ffffff;
-    --term-selection-background: #0969da33;
-    --term-cursor-accent: #ffffff;
-
     // button colors
     --button-text-color: #000000;
-    --button-green-bg: var(--term-green);
+    --button-green-bg: #1a7f37;
     --button-green-border-color: #3f9a38;
     --button-grey-bg: rgba(15, 23, 42, 0.06);
     --button-grey-hover-bg: rgba(15, 23, 42, 0.1);

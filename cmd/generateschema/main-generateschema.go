@@ -16,10 +16,8 @@ import (
 
 const WaveSchemaSettingsFileName = "schema/settings.json"
 const WaveSchemaConnectionsFileName = "schema/connections.json"
-const WaveSchemaAiPresetsFileName = "schema/aipresets.json"
 const WaveSchemaWidgetsFileName = "schema/widgets.json"
 const WaveSchemaBgPresetsFileName = "schema/bgpresets.json"
-const WaveSchemaWaveAIFileName = "schema/waveai.json"
 
 func generateSchema(template any, dir string) error {
 	settingsSchema := jsonschema.Reflect(template)
@@ -50,12 +48,6 @@ func main() {
 		log.Fatalf("connections schema error: %v", err)
 	}
 
-	aiPresetsTemplate := make(map[string]wconfig.AiSettingsType)
-	err = generateSchema(&aiPresetsTemplate, WaveSchemaAiPresetsFileName)
-	if err != nil {
-		log.Fatalf("ai presets schema error: %v", err)
-	}
-
 	widgetsTemplate := make(map[string]wconfig.WidgetConfigType)
 	err = generateSchema(&widgetsTemplate, WaveSchemaWidgetsFileName)
 	if err != nil {
@@ -68,9 +60,4 @@ func main() {
 		log.Fatalf("bg presets schema error: %v", err)
 	}
 
-	waveAITemplate := make(map[string]wconfig.AIModeConfigType)
-	err = generateSchema(&waveAITemplate, WaveSchemaWaveAIFileName)
-	if err != nil {
-		log.Fatalf("waveai schema error: %v", err)
-	}
 }

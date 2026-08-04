@@ -10,9 +10,7 @@ import (
 	"encoding/json"
 
 	"github.com/google/uuid"
-	"github.com/wavetermdev/waveterm/pkg/aiusechat/uctypes"
 	"github.com/wavetermdev/waveterm/pkg/telemetry/telemetrydata"
-	"github.com/wavetermdev/waveterm/pkg/vdom"
 	"github.com/wavetermdev/waveterm/pkg/waveobj"
 	"github.com/wavetermdev/waveterm/pkg/wconfig"
 	"github.com/wavetermdev/waveterm/pkg/wps"
@@ -33,8 +31,6 @@ type WshRpcInterface interface {
 	AuthenticateCommand(ctx context.Context, data string) (CommandAuthenticateRtnData, error)
 	AuthenticateTokenCommand(ctx context.Context, data CommandAuthenticateTokenData) (CommandAuthenticateRtnData, error)
 	AuthenticateTokenVerifyCommand(ctx context.Context, data CommandAuthenticateTokenData) (CommandAuthenticateRtnData, error) // (special) validates token without binding, root router only
-	AuthenticateJobManagerCommand(ctx context.Context, data CommandAuthenticateJobManagerData) error
-	AuthenticateJobManagerVerifyCommand(ctx context.Context, data CommandAuthenticateJobManagerData) error // (special) validates job auth token without binding, root router only
 	DisposeCommand(ctx context.Context, data CommandDisposeData) error
 	RouteAnnounceCommand(ctx context.Context) error               // (special) announces a new route to the main router
 	RouteUnannounceCommand(ctx context.Context) error             // (special) unannounces a route to the main router
@@ -62,17 +58,14 @@ type WshRpcInterface interface {
 	EventUnsubAllCommand(ctx context.Context) error
 	EventReadHistoryCommand(ctx context.Context, data CommandEventReadHistoryData) ([]*wps.WaveEvent, error)
 
-	FileRestoreBackupCommand(ctx context.Context, data CommandFileRestoreBackupData) error
 	GetTempDirCommand(ctx context.Context, data CommandGetTempDirData) (string, error)
 	WriteTempFileCommand(ctx context.Context, data CommandWriteTempFileData) (string, error)
 	StreamTestCommand(ctx context.Context) chan RespOrErrorUnion[int]
-	StreamWaveAiCommand(ctx context.Context, request WaveAIStreamRequest) chan RespOrErrorUnion[WaveAIPacketType]
 	StreamCpuDataCommand(ctx context.Context, request CpuDataRequest) chan RespOrErrorUnion[TimeSeriesData]
 	TestCommand(ctx context.Context, data string) error
 	SetConfigCommand(ctx context.Context, data MetaSettingsType) error
 	SetConnectionsConfigCommand(ctx context.Context, data ConnConfigRequest) error
 	GetFullConfigCommand(ctx context.Context) (wconfig.FullConfigType, error)
-	GetWaveAIModeConfigCommand(ctx context.Context) (wconfig.AIModeConfigUpdate, error)
 	BlockInfoCommand(ctx context.Context, blockId string) (*BlockInfoData, error)
 	BlocksListCommand(ctx context.Context, data BlocksListRequest) ([]BlocksListEntry, error)
 	WaveInfoCommand(ctx context.Context) (*WaveInfoData, error)
@@ -115,11 +108,6 @@ type WshRpcInterface interface {
 	WshRpcRemoteFileInterface
 	RemoteStreamCpuDataCommand(ctx context.Context) chan RespOrErrorUnion[TimeSeriesData]
 	RemoteGetInfoCommand(ctx context.Context) (RemoteInfo, error)
-	RemoteInstallRcFilesCommand(ctx context.Context) error
-	RemoteStartJobCommand(ctx context.Context, data CommandRemoteStartJobData) (*CommandStartJobRtnData, error)
-	RemoteReconnectToJobManagerCommand(ctx context.Context, data CommandRemoteReconnectToJobManagerData) (*CommandRemoteReconnectToJobManagerRtnData, error)
-	RemoteDisconnectFromJobManagerCommand(ctx context.Context, data CommandRemoteDisconnectFromJobManagerData) error
-	RemoteTerminateJobManagerCommand(ctx context.Context, data CommandRemoteTerminateJobManagerData) error
 
 	// emain
 	WebSelectorCommand(ctx context.Context, data CommandWebSelectorData) ([]string, error)
@@ -139,19 +127,6 @@ type WshRpcInterface interface {
 	WorkspaceListCommand(ctx context.Context) ([]WorkspaceInfoData, error)
 	GetUpdateChannelCommand(ctx context.Context) (string, error)
 
-	// terminal
-	VDomCreateContextCommand(ctx context.Context, data vdom.VDomCreateContext) (*waveobj.ORef, error)
-	VDomAsyncInitiationCommand(ctx context.Context, data vdom.VDomAsyncInitiationRequest) error
-
-	// ai
-	AiSendMessageCommand(ctx context.Context, data AiMessageData) error
-	WaveAIEnableTelemetryCommand(ctx context.Context) error
-	GetWaveAIChatCommand(ctx context.Context, data CommandGetWaveAIChatData) (*uctypes.UIChat, error)
-	GetWaveAIRateLimitCommand(ctx context.Context) (*uctypes.RateLimitInfo, error)
-	WaveAIToolApproveCommand(ctx context.Context, data CommandWaveAIToolApproveData) error
-	WaveAIAddContextCommand(ctx context.Context, data CommandWaveAIAddContextData) error
-	WaveAIGetToolDiffCommand(ctx context.Context, data CommandWaveAIGetToolDiffData) (*CommandWaveAIGetToolDiffRtnData, error)
-
 	// screenshot
 	CaptureBlockScreenshotCommand(ctx context.Context, data CommandCaptureBlockScreenshotData) (string, error)
 
@@ -162,45 +137,13 @@ type WshRpcInterface interface {
 	GetRTInfoCommand(ctx context.Context, data CommandGetRTInfoData) (*waveobj.ObjRTInfo, error)
 	SetRTInfoCommand(ctx context.Context, data CommandSetRTInfoData) error
 
-	// terminal
-	TermGetScrollbackLinesCommand(ctx context.Context, data CommandTermGetScrollbackLinesData) (*CommandTermGetScrollbackLinesRtnData, error)
-
 	// file
 	WshRpcFileInterface
 	WaveFileReadStreamCommand(ctx context.Context, data CommandWaveFileReadStreamData) (*WaveFileInfo, error)
 
-	// builder
-	WshRpcBuilderInterface
-
-	// proc
-	VDomRenderCommand(ctx context.Context, data vdom.VDomFrontendUpdate) chan RespOrErrorUnion[*vdom.VDomBackendUpdate]
-	VDomUrlRequestCommand(ctx context.Context, data VDomUrlRequestData) chan RespOrErrorUnion[VDomUrlRequestResponse]
-
 	// streams
 	StreamDataCommand(ctx context.Context, data CommandStreamData) error
 	StreamDataAckCommand(ctx context.Context, data CommandStreamAckData) error
-
-	// jobs
-	AuthenticateToJobManagerCommand(ctx context.Context, data CommandAuthenticateToJobData) error
-	StartJobCommand(ctx context.Context, data CommandStartJobData) (*CommandStartJobRtnData, error)
-	JobPrepareConnectCommand(ctx context.Context, data CommandJobPrepareConnectData) (*CommandJobConnectRtnData, error)
-	JobStartStreamCommand(ctx context.Context, data CommandJobStartStreamData) error
-	JobInputCommand(ctx context.Context, data CommandJobInputData) error
-	JobCmdExitedCommand(ctx context.Context, data CommandJobCmdExitedData) error // this is sent FROM the job manager => main server
-
-	// job controller
-	JobControllerDeleteJobCommand(ctx context.Context, jobId string) error
-	JobControllerListCommand(ctx context.Context) ([]*waveobj.Job, error)
-	JobControllerStartJobCommand(ctx context.Context, data CommandJobControllerStartJobData) (string, error)
-	JobControllerExitJobCommand(ctx context.Context, jobId string) error
-	JobControllerDisconnectJobCommand(ctx context.Context, jobId string) error
-	JobControllerReconnectJobCommand(ctx context.Context, jobId string) error
-	JobControllerReconnectJobsForConnCommand(ctx context.Context, connName string) error
-	JobControllerConnectedJobsCommand(ctx context.Context) ([]string, error)
-	JobControllerAttachJobCommand(ctx context.Context, data CommandJobControllerAttachJobData) error
-	JobControllerDetachJobCommand(ctx context.Context, jobId string) error
-	JobControllerGetAllJobManagerStatusCommand(ctx context.Context) ([]*JobManagerStatusUpdate, error)
-	BlockJobStatusCommand(ctx context.Context, blockId string) (*BlockJobStatusData, error)
 }
 
 // for frontend
@@ -307,15 +250,6 @@ type CommandBlockInputData struct {
 	TermSize    *waveobj.TermSize `json:"termsize,omitempty"`
 }
 
-type CommandJobInputData struct {
-	JobId          string            `json:"jobid"`
-	InputSessionId string            `json:"inputsessionid,omitempty"`
-	SeqNum         int               `json:"seqnum,omitempty"`
-	InputData64    string            `json:"inputdata64,omitempty"`
-	SigName        string            `json:"signame,omitempty"`
-	TermSize       *waveobj.TermSize `json:"termsize,omitempty"`
-}
-
 type CommandWaitForRouteData struct {
 	RouteId string `json:"routeid"`
 	WaitMs  int    `json:"waitms"`
@@ -331,48 +265,6 @@ type CommandEventReadHistoryData struct {
 	MaxItems int    `json:"maxitems"`
 }
 
-type WaveAIStreamRequest struct {
-	ClientId string                    `json:"clientid,omitempty"`
-	Opts     *WaveAIOptsType           `json:"opts"`
-	Prompt   []WaveAIPromptMessageType `json:"prompt"`
-}
-
-type WaveAIPromptMessageType struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-	Name    string `json:"name,omitempty"`
-}
-
-type WaveAIOptsType struct {
-	Model      string `json:"model"`
-	APIType    string `json:"apitype,omitempty"`
-	APIToken   string `json:"apitoken"`
-	OrgID      string `json:"orgid,omitempty"`
-	APIVersion string `json:"apiversion,omitempty"`
-	BaseURL    string `json:"baseurl,omitempty"`
-	ProxyURL   string `json:"proxyurl,omitempty"`
-	MaxTokens  int    `json:"maxtokens,omitempty"`
-	MaxChoices int    `json:"maxchoices,omitempty"`
-	TimeoutMs  int    `json:"timeoutms,omitempty"`
-}
-
-type WaveAIPacketType struct {
-	Type         string           `json:"type"`
-	Model        string           `json:"model,omitempty"`
-	Created      int64            `json:"created,omitempty"`
-	FinishReason string           `json:"finish_reason,omitempty"`
-	Usage        *WaveAIUsageType `json:"usage,omitempty"`
-	Index        int              `json:"index,omitempty"`
-	Text         string           `json:"text,omitempty"`
-	Error        string           `json:"error,omitempty"`
-}
-
-type WaveAIUsageType struct {
-	PromptTokens     int `json:"prompt_tokens,omitempty"`
-	CompletionTokens int `json:"completion_tokens,omitempty"`
-	TotalTokens      int `json:"total_tokens,omitempty"`
-}
-
 type CpuDataRequest struct {
 	Id    string `json:"id"`
 	Count int    `json:"count"`
@@ -381,11 +273,6 @@ type CpuDataRequest struct {
 type CpuDataType struct {
 	Time  int64   `json:"time"`
 	Value float64 `json:"value"`
-}
-
-type CommandFileRestoreBackupData struct {
-	BackupFilePath    string `json:"backupfilepath"`
-	RestoreToFileName string `json:"restoretofilename"`
 }
 
 type CommandGetTempDirData struct {
@@ -484,19 +371,6 @@ type WaveNotificationOptions struct {
 	Silent bool   `json:"silent,omitempty"`
 }
 
-type VDomUrlRequestData struct {
-	Method  string            `json:"method"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers"`
-	Body    []byte            `json:"body,omitempty"`
-}
-
-type VDomUrlRequestResponse struct {
-	StatusCode int               `json:"statuscode,omitempty"`
-	Headers    map[string]string `json:"headers,omitempty"`
-	Body       []byte            `json:"body,omitempty"`
-}
-
 type WaveInfoData struct {
 	Version   string `json:"version"`
 	ClientId  string `json:"clientid"`
@@ -521,43 +395,6 @@ type BlocksListEntry struct {
 	TabId       string              `json:"tabid"`
 	BlockId     string              `json:"blockid"`
 	Meta        waveobj.MetaMapType `json:"meta"`
-}
-
-type AiMessageData struct {
-	Message string `json:"message,omitempty"`
-}
-
-type CommandGetWaveAIChatData struct {
-	ChatId string `json:"chatid"`
-}
-
-type CommandWaveAIToolApproveData struct {
-	ToolCallId string `json:"toolcallid"`
-	Approval   string `json:"approval,omitempty"`
-}
-
-type AIAttachedFile struct {
-	Name   string `json:"name"`
-	Type   string `json:"type"`
-	Size   int    `json:"size"`
-	Data64 string `json:"data64"`
-}
-
-type CommandWaveAIAddContextData struct {
-	Files   []AIAttachedFile `json:"files,omitempty"`
-	Text    string           `json:"text,omitempty"`
-	Submit  bool             `json:"submit,omitempty"`
-	NewChat bool             `json:"newchat,omitempty"`
-}
-
-type CommandWaveAIGetToolDiffData struct {
-	ChatId     string `json:"chatid"`
-	ToolCallId string `json:"toolcallid"`
-}
-
-type CommandWaveAIGetToolDiffRtnData struct {
-	OriginalContents64 string `json:"originalcontents64"`
-	ModifiedContents64 string `json:"modifiedcontents64"`
 }
 
 type CommandCaptureBlockScreenshotData struct {
@@ -596,8 +433,6 @@ type ActivityUpdate struct {
 	FgMinutes           int                   `json:"fgminutes,omitempty"`
 	ActiveMinutes       int                   `json:"activeminutes,omitempty"`
 	OpenMinutes         int                   `json:"openminutes,omitempty"`
-	WaveAIFgMinutes     int                   `json:"waveaifgminutes,omitempty"`
-	WaveAIActiveMinutes int                   `json:"waveaiactiveminutes,omitempty"`
 	NumTabs             int                   `json:"numtabs,omitempty"`
 	NewTab              int                   `json:"newtab,omitempty"`
 	NumBlocks           int                   `json:"numblocks,omitempty"`
@@ -607,7 +442,6 @@ type ActivityUpdate struct {
 	NumSSHConn          int                   `json:"numsshconn,omitempty"`
 	NumWSLConn          int                   `json:"numwslconn,omitempty"`
 	NumMagnify          int                   `json:"nummagnify,omitempty"`
-	TermCommandsRun     int                   `json:"termcommandsrun,omitempty"`
 	NumPanics           int                   `json:"numpanics,omitempty"`
 	NumAIReqs           int                   `json:"numaireqs,omitempty"`
 	Startup             int                   `json:"startup,omitempty"`
@@ -672,24 +506,6 @@ type CommandSetRTInfoData struct {
 	Delete bool           `json:"delete,omitempty"`
 }
 
-type CommandTermGetScrollbackLinesData struct {
-	LineStart   int  `json:"linestart"`
-	LineEnd     int  `json:"lineend"`
-	LastCommand bool `json:"lastcommand"`
-}
-
-type CommandTermGetScrollbackLinesRtnData struct {
-	TotalLines  int      `json:"totallines"`
-	LineStart   int      `json:"linestart"`
-	Lines       []string `json:"lines"`
-	LastUpdated int64    `json:"lastupdated"`
-}
-
-type CommandTermUpdateAttachedJobData struct {
-	BlockId string `json:"blockid"`
-	JobId   string `json:"jobid,omitempty"`
-}
-
 type CommandElectronEncryptData struct {
 	PlainText string `json:"plaintext"`
 }
@@ -733,112 +549,6 @@ type StreamMeta struct {
 	WriterRouteId string `json:"writerrouteid"`
 }
 
-type CommandAuthenticateToJobData struct {
-	JobAccessToken string `json:"jobaccesstoken"`
-}
-
-type CommandAuthenticateJobManagerData struct {
-	JobId        string `json:"jobid"`
-	JobAuthToken string `json:"jobauthtoken"`
-}
-
-type CommandStartJobData struct {
-	Cmd        string            `json:"cmd"`
-	Args       []string          `json:"args"`
-	Env        map[string]string `json:"env"`
-	TermSize   waveobj.TermSize  `json:"termsize"`
-	StreamMeta *StreamMeta       `json:"streammeta,omitempty"`
-}
-
-type CommandRemoteStartJobData struct {
-	Cmd                string            `json:"cmd"`
-	Args               []string          `json:"args"`
-	Env                map[string]string `json:"env"`
-	TermSize           waveobj.TermSize  `json:"termsize"`
-	StreamMeta         *StreamMeta       `json:"streammeta,omitempty"`
-	JobAuthToken       string            `json:"jobauthtoken"`
-	JobId              string            `json:"jobid"`
-	MainServerJwtToken string            `json:"mainserverjwttoken"`
-	ClientId           string            `json:"clientid"`
-	PublicKeyBase64    string            `json:"publickeybase64"`
-}
-
-type CommandRemoteReconnectToJobManagerData struct {
-	JobId              string `json:"jobid"`
-	JobAuthToken       string `json:"jobauthtoken"`
-	MainServerJwtToken string `json:"mainserverjwttoken"`
-	JobManagerPid      int    `json:"jobmanagerpid"`
-	JobManagerStartTs  int64  `json:"jobmanagerstartts"`
-}
-
-type CommandRemoteReconnectToJobManagerRtnData struct {
-	Success        bool   `json:"success"`
-	JobManagerGone bool   `json:"jobmanagergone"`
-	Error          string `json:"error,omitempty"`
-}
-
-type CommandRemoteDisconnectFromJobManagerData struct {
-	JobId string `json:"jobid"`
-}
-
-type CommandRemoteTerminateJobManagerData struct {
-	JobId             string `json:"jobid"`
-	JobManagerPid     int    `json:"jobmanagerpid"`
-	JobManagerStartTs int64  `json:"jobmanagerstartts"`
-}
-
-type CommandStartJobRtnData struct {
-	CmdPid            int   `json:"cmdpid"`
-	CmdStartTs        int64 `json:"cmdstartts"`
-	JobManagerPid     int   `json:"jobmanagerpid"`
-	JobManagerStartTs int64 `json:"jobmanagerstartts"`
-}
-
-type CommandJobPrepareConnectData struct {
-	StreamMeta StreamMeta       `json:"streammeta"`
-	Seq        int64            `json:"seq"`
-	TermSize   waveobj.TermSize `json:"termsize"`
-}
-
-type CommandJobStartStreamData struct {
-}
-
-type CommandJobConnectRtnData struct {
-	Seq         int64  `json:"seq"`
-	StreamDone  bool   `json:"streamdone,omitempty"`
-	StreamError string `json:"streamerror,omitempty"`
-	HasExited   bool   `json:"hasexited,omitempty"`
-	ExitCode    *int   `json:"exitcode,omitempty"`
-	ExitSignal  string `json:"exitsignal,omitempty"`
-	ExitErr     string `json:"exiterr,omitempty"`
-}
-
-type CommandJobCmdExitedData struct {
-	JobId      string `json:"jobid"`
-	ExitCode   *int   `json:"exitcode,omitempty"`
-	ExitSignal string `json:"exitsignal,omitempty"`
-	ExitErr    string `json:"exiterr,omitempty"`
-	ExitTs     int64  `json:"exitts,omitempty"`
-}
-
-type CommandJobControllerStartJobData struct {
-	ConnName string            `json:"connname"`
-	Cmd      string            `json:"cmd"`
-	Args     []string          `json:"args"`
-	Env      map[string]string `json:"env"`
-	TermSize *waveobj.TermSize `json:"termsize,omitempty"`
-}
-
-type CommandJobControllerAttachJobData struct {
-	JobId   string `json:"jobid"`
-	BlockId string `json:"blockid"`
-}
-
-type JobManagerStatusUpdate struct {
-	JobId            string `json:"jobid"`
-	JobManagerStatus string `json:"jobmanagerstatus"`
-}
-
 type CommandWaveFileReadStreamData struct {
 	ZoneId     string     `json:"zoneid"`
 	Name       string     `json:"name"`
@@ -867,17 +577,6 @@ type TabIndicator struct {
 type TabIndicatorEventData struct {
 	TabId     string        `json:"tabid"`
 	Indicator *TabIndicator `json:"indicator"`
-}
-
-type BlockJobStatusData struct {
-	BlockId       string `json:"blockid"`
-	JobId         string `json:"jobid"`
-	Status        string `json:"status" tstype:"null | \"init\" | \"connected\" | \"disconnected\" | \"done\""`
-	VersionTs     int64  `json:"versionts"`
-	DoneReason    string `json:"donereason,omitempty"`
-	CmdExitTs     int64  `json:"cmdexitts,omitempty"`
-	CmdExitCode   *int   `json:"cmdexitcode,omitempty"`
-	CmdExitSignal string `json:"cmdexitsignal,omitempty"`
 }
 
 type DirWatchData struct {

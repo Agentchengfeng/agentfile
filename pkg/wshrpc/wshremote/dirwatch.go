@@ -5,7 +5,6 @@ package wshremote
 
 import (
 	"context"
-	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -59,24 +58,6 @@ func isSameOrDescendantRemotePath(path string, root string) bool {
 		rootWithSep += string(os.PathSeparator)
 	}
 	return strings.HasPrefix(path, rootWithSep)
-}
-
-func collectRemoteDirectoryTree(dirPath string) ([]string, error) {
-	var dirs []string
-	err := filepath.WalkDir(dirPath, func(walkPath string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !d.IsDir() {
-			return nil
-		}
-		dirs = append(dirs, filepath.Clean(walkPath))
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return dirs, nil
 }
 
 func scanRemoteDirectorySnapshot(dirPath string) (remoteDirSnapshot, error) {
@@ -182,19 +163,13 @@ func (w *remoteDirWatcher) ensureWatchLocked(dirPath string) (*remoteWatchEntry,
 	return entry, nil
 }
 
-func (w *remoteDirWatcher) subscribeTreeLocked(dirPath string, blockCounts map[string]int) error {
-	dirs, err := collectRemoteDirectoryTree(dirPath)
+func (w *remoteDirWatcher) subscribeDirLocked(dirPath string, blockCounts map[string]int) error {
+	entry, err := w.ensureWatchLocked(dirPath)
 	if err != nil {
 		return err
 	}
-	for _, watchPath := range dirs {
-		entry, err := w.ensureWatchLocked(watchPath)
-		if err != nil {
-			return err
-		}
-		for blockId, count := range blockCounts {
-			entry.blockIds[blockId] += count
-		}
+	for blockId, count := range blockCounts {
+		entry.blockIds[blockId] += count
 	}
 	return nil
 }
@@ -211,22 +186,6 @@ func (w *remoteDirWatcher) cleanupWatchTreeLocked(dirPath string) {
 		_ = w.watcher.Remove(watchPath)
 		delete(w.watches, watchPath)
 		delete(w.snapshots, watchPath)
-	}
-}
-
-func (w *remoteDirWatcher) addTreeForBlocks(dirPath string, blockCounts map[string]int) {
-	if len(blockCounts) == 0 {
-		return
-	}
-	dirPath = normalizeRemoteDirPath(dirPath)
-	info, err := os.Stat(dirPath)
-	if err != nil || !info.IsDir() {
-		return
-	}
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-	if err := w.subscribeTreeLocked(dirPath, blockCounts); err != nil {
-		log.Printf("failed to recursively watch remote dir %s: %v", dirPath, err)
 	}
 }
 
@@ -333,7 +292,7 @@ func (w *remoteDirWatcher) handleEvent(event fsnotify.Event) {
 	}
 
 	w.mutex.Lock()
-	entry, exists := w.watches[dirPath]
+	_, exists := w.watches[dirPath]
 	if !exists {
 		if event.Op&(fsnotify.Remove|fsnotify.Rename) != 0 {
 			if _, watched := w.watches[eventPath]; watched {
@@ -343,11 +302,6 @@ func (w *remoteDirWatcher) handleEvent(event fsnotify.Event) {
 		w.mutex.Unlock()
 		return
 	}
-	blockCounts := make(map[string]int, len(entry.blockIds))
-	for blockId, count := range entry.blockIds {
-		blockCounts[blockId] = count
-	}
-
 	if timer, ok := w.debouncer[dirPath]; ok {
 		timer.Stop()
 	}
@@ -360,10 +314,6 @@ func (w *remoteDirWatcher) handleEvent(event fsnotify.Event) {
 		}
 	}
 	w.mutex.Unlock()
-
-	if event.Op&(fsnotify.Create|fsnotify.Rename) != 0 {
-		w.addTreeForBlocks(eventPath, blockCounts)
-	}
 }
 
 func (w *remoteDirWatcher) publishEvent(dirPath, eventType, fileName string, blockIds []string) {
@@ -393,7 +343,7 @@ func (w *remoteDirWatcher) Subscribe(dirPath string, blockId string) error {
 	dirPath = normalizeRemoteDirPath(dirPath)
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	return w.subscribeTreeLocked(dirPath, map[string]int{blockId: 1})
+	return w.subscribeDirLocked(dirPath, map[string]int{blockId: 1})
 }
 
 func (w *remoteDirWatcher) Unsubscribe(dirPath string, blockId string) {
@@ -403,25 +353,24 @@ func (w *remoteDirWatcher) Unsubscribe(dirPath string, blockId string) {
 	dirPath = normalizeRemoteDirPath(dirPath)
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	for watchPath, entry := range w.watches {
-		if !isSameOrDescendantRemotePath(watchPath, dirPath) {
-			continue
+	entry, ok := w.watches[dirPath]
+	if !ok {
+		return
+	}
+	if count, ok := entry.blockIds[blockId]; ok {
+		if count <= 1 {
+			delete(entry.blockIds, blockId)
+		} else {
+			entry.blockIds[blockId] = count - 1
 		}
-		if count, ok := entry.blockIds[blockId]; ok {
-			if count <= 1 {
-				delete(entry.blockIds, blockId)
-			} else {
-				entry.blockIds[blockId] = count - 1
-			}
-		}
-		if len(entry.blockIds) == 0 {
-			_ = w.watcher.Remove(watchPath)
-			delete(w.watches, watchPath)
-			delete(w.snapshots, watchPath)
-			if timer, ok := w.debouncer[watchPath]; ok {
-				timer.Stop()
-				delete(w.debouncer, watchPath)
-			}
+	}
+	if len(entry.blockIds) == 0 {
+		_ = w.watcher.Remove(dirPath)
+		delete(w.watches, dirPath)
+		delete(w.snapshots, dirPath)
+		if timer, ok := w.debouncer[dirPath]; ok {
+			timer.Stop()
+			delete(w.debouncer, dirPath)
 		}
 	}
 }

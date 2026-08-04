@@ -1,0 +1,223 @@
+---
+title: Agent Native Markdown 方案
+---
+
+## 核心判断
+
+Agentfile 不应该直接合并 ColaMD 这个完整 Electron 应用，而应该吸收它的核心思路：**Markdown 不只是被打开的文本文件，而是 Agent 和人共同操作的工作对象**。
+
+ColaMD 给 Agentfile 的启发不是“换一个 Markdown 编辑器”，而是把 Markdown 做成一种原生工作流：
+
+- 人可以读、写、预览、演示、导出。
+- Agent 可以修改文件，并让用户明确看到“文件正在被改动”。
+- Markdown 可以作为知识卡、表格数据、幻灯片、文档数据库的统一载体。
+- 所有内容仍然保留为普通 `.md` 文件，不绑定私有格式。
+
+## 设计原则
+
+1. **文件优先，不做私有数据库**
+   Markdown 文件仍然是唯一真实数据源。数据库视图、幻灯片、卡片、任务列表都从 `.md` 派生，不把用户锁进 Agentfile 专用格式。
+
+2. **Agent 写入是一级状态**
+   当 AI 或外部工具正在改一个 Markdown 文件时，界面应该显示写入状态，例如“正在更新”、轻微高亮、刷新动画、最后修改时间，而不是静默闪一下。
+
+3. **读写同屏，但不强迫所见即所得**
+   Markdown 应该有三种模式：`预览`、`源码`、`富文本编辑`。源码模式继续保留，因为 Agentfile 面向的是文件工作台，不是单纯笔记软件。
+
+4. **目录也是内容**
+   一个文件夹下的 Markdown 不只是文件列表，也可以被解释为一个知识库、项目库、卡片库或数据库表。
+
+5. **能力按需加载**
+   Milkdown、幻灯片、导出、图表等能力都应该懒加载。Agentfile 之前已经遇到过内存偏高问题，不能因为 Markdown 增强再把常驻内存推高。
+
+## 功能模块
+
+### 1. Markdown 三模式
+
+在 `.md` 预览 block 增加统一切换：
+
+- **预览**：当前已有的 Markdown 渲染能力，继续支持链接、图片、Mermaid、代码块、HTML。
+- **源码**：继续用 Monaco，适合精确编辑、Agent diff、配置文件、模板文件。
+- **富文本编辑**：参考 ColaMD，使用 Milkdown 做所见即所得编辑，只在用户切到该模式时加载。
+
+三种模式打开的是同一个文件，不能产生三份状态。
+
+### 2. Agent 写入状态
+
+当文件被 Agent 或外部进程修改时，Markdown block 应该显示轻量状态：
+
+- 文件正在写入：标题栏出现小状态点或“更新中”。
+- 写入完成：预览自动刷新，并短暂标记更新区域。
+- 写入失败或文件冲突：提示用户保留当前内容、重新读取、查看差异。
+
+这一层依赖现有 dirwatch，但只监听当前目录和展开目录，避免递归监听大目录导致文件描述符耗尽。
+
+### 3. Markdown 链接即导航
+
+Markdown 内部链接应该成为 Agentfile 的文件导航能力：
+
+- 点击本地 `.md` 链接：在当前 tab 打开对应文件。
+- Cmd/Meta 点击：新 block 或新 tab 打开。
+- 点击 HTML 链接：如果是本地文件，走 Agentfile 预览；如果是外部 URL，走系统浏览器。
+- Obsidian 风格 `[[链接]]` 可以作为后续增强。
+
+这会让 Markdown 文件天然形成项目 Wiki。
+
+### 4. Markdown as Database
+
+这是最值得放进 Agentfile 的方向。一个文件夹可以切换为“数据库视图”：
+
+- 每个 `.md` 文件是一条记录。
+- frontmatter 是字段。
+- 一级标题是名称。
+- 标签、任务、链接、更新时间都可以成为列。
+- 支持表格视图、卡片视图、筛选、排序、搜索。
+
+示例：
+
+```md
+---
+status: doing
+type: idea
+platform: xiaohongshu
+---
+
+# AI 产品自由
+
+- [ ] 写第一版大纲
+- [ ] 生成配图
+```
+
+在目录视图里可以自动显示：
+
+| title | status | type | platform | tasks |
+| --- | --- | --- | --- | --- |
+| AI 产品自由 | doing | idea | xiaohongshu | 0/2 |
+
+这不是替代文件系统，而是给文件系统增加结构化视图。
+
+### 5. Markdown 幻灯片
+
+幻灯片不需要成为独立文件格式。建议约定：
+
+- `---` 分隔横向页面。
+- `--` 或二级标题分隔局部页面。
+- frontmatter 里配置主题、比例、封面。
+
+示例：
+
+```md
+---
+deck: true
+theme: agentfile
+ratio: 16:9
+---
+
+# Agentfile
+
+AI 原生文件工作台
+
+---
+
+## Markdown as Database
+
+- 文件就是数据
+- 目录就是表
+- 链接就是关系
+```
+
+Agentfile 里增加“幻灯片预览”模式即可。后续可以导出 HTML/PDF/图片。
+
+### 6. 导出
+
+优先级从高到低：
+
+1. 复制为富文本 HTML。
+2. 导出单页 HTML。
+3. 导出 PDF。
+4. 渲染当前 Markdown/幻灯片为图片。
+
+Agentfile 已经有 HTML 预览和 `html-to-image` 依赖，导出能力可以复用现有渲染层。
+
+## 技术落点
+
+### 前端
+
+- `frontend/app/view/preview/preview.tsx`：增加 Markdown 模式切换入口。
+- `frontend/app/element/markdown.tsx`：继续作为预览渲染核心。
+- `frontend/app/view/codeeditor/codeeditor.tsx`：继续承载源码编辑。
+- 新增 `frontend/app/view/markdown-rich/`：封装 Milkdown 富文本编辑器，动态 import，避免常驻内存。
+- 新增 `frontend/app/view/markdown-database/`：目录级 Markdown 数据库视图。
+
+### 后端
+
+- 初期不需要重型数据库。
+- 可先由前端读取当前目录 `.md` 文件并解析 frontmatter。
+- 后续如果目录很大，再在 Go 后端增加轻量索引：
+  - 文件路径
+  - frontmatter 字段
+  - 标题
+  - 标签
+  - 任务数
+  - 双链引用
+
+### 数据格式
+
+坚持普通 Markdown：
+
+- YAML frontmatter 用于结构化字段。
+- Markdown body 用于正文。
+- 标准链接表示关系。
+- 不新增隐藏元数据文件，除非用于缓存。
+
+## 实施路线
+
+### 第一阶段：Agent Native Markdown MVP
+
+- [ ] `.md` block 增加 `预览 / 源码` 显式切换。
+- [ ] 文件被外部写入时，在 block 标题栏显示“正在更新/已更新”状态。
+- [ ] 保持现有 Markdown 链接点击打开文件。
+- [ ] 补充 README 或文档，说明 Agentfile 的 Markdown 工作流。
+
+### 第二阶段：富文本编辑
+
+- [ ] 引入 Milkdown，但只在富文本模式动态加载。
+- [ ] 保存时写回原 `.md` 文件。
+- [ ] 支持富文本复制。
+- [ ] 保留源码模式作为兜底。
+
+### 第三阶段：Markdown 数据库
+
+- [ ] 目录视图增加“数据库”模式。
+- [ ] 解析 frontmatter、标题、标签、任务。
+- [ ] 支持排序、筛选、搜索。
+- [ ] 支持从表格视图打开原 Markdown 文件。
+
+### 第四阶段：幻灯片和导出
+
+- [ ] 增加 `deck: true` 或手动“幻灯片预览”入口。
+- [ ] 支持 `---` 分页。
+- [ ] 支持 HTML/PDF/图片导出。
+
+## 不做什么
+
+- 不复制 ColaMD 的整个 Electron 应用。
+- 不用富文本编辑替代源码编辑。
+- 不把 Markdown 存进私有数据库。
+- 不在启动时加载 Milkdown、幻灯片引擎、导出引擎。
+- 不因为展示效果牺牲大目录性能。
+
+## 开源协议注意
+
+ColaMD 当前项目声明为 MIT。如果直接复制它的代码、样式、文档片段或实现文件，需要保留 MIT license 和原始版权说明。
+
+更推荐的方式是：
+
+- 先参考产品思路和交互模式。
+- 自己在 Agentfile 现有架构里实现。
+- 如果后续确实复用 ColaMD 代码，再在 `NOTICE` 或依赖说明里补充 attribution。
+
+参考：
+
+- ColaMD README: https://github.com/marswaveai/ColaMD/blob/main/README_CN.md
+- ColaMD package metadata: https://raw.githubusercontent.com/marswaveai/ColaMD/main/package.json

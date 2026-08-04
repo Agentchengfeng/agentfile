@@ -161,21 +161,8 @@ function activeElementWantsNativeUndo(e: WaveKeyboardEvent): boolean {
     return isEditableElement && keyutil.isInputEvent(e);
 }
 
-function focusedBlockIsTerminal(): boolean {
-    const blockId = getFocusedBlockId();
-    if (!blockId) {
-        return false;
-    }
-    const blockAtom = WOS.getWaveObjectAtom<Block>(WOS.makeORef("block", blockId));
-    const blockData = globalStore.get(blockAtom);
-    return blockData?.meta?.view === "term";
-}
-
 function undoLastUserAction(e: WaveKeyboardEvent): boolean {
     if (activeElementWantsNativeUndo(e)) {
-        return false;
-    }
-    if (keyutil.checkKeyPressed(e, "Ctrl:z") && focusedBlockIsTerminal()) {
         return false;
     }
     return runLastUndoAction("close-block");
@@ -202,7 +189,7 @@ function switchBlockByBlockNum(index: number) {
 
 function switchBlockInDirection(direction: NavigateDirection) {
     const layoutModel = getLayoutModelForStaticTab();
-    layoutModel.switchNodeFocusInDirection(direction, false);
+    layoutModel.switchNodeFocusInDirection(direction);
     setTimeout(() => {
         globalRefocus();
     }, 10);
@@ -403,19 +390,6 @@ function tryReinjectKey(event: WaveKeyboardEvent): boolean {
     return appHandleKeyDown(event);
 }
 
-function countTermBlocks(): number {
-    const allBCMs = getAllBlockComponentModels();
-    let count = 0;
-    let gsGetBound = globalStore.get.bind(globalStore);
-    for (const bcm of allBCMs) {
-        const viewModel = bcm.viewModel;
-        if (viewModel.viewType == "term" && viewModel.isBasicTerm?.(gsGetBound)) {
-            count++;
-        }
-    }
-    return count;
-}
-
 function registerGlobalKeys() {
     globalKeyMap.set("Cmd:]", () => {
         switchTab(1);
@@ -495,19 +469,6 @@ function registerGlobalKeys() {
             return true;
         }
     });
-    globalKeyMap.set("Ctrl:Shift:i", () => {
-        const tabModel = getActiveTabModel();
-        if (tabModel == null) {
-            return true;
-        }
-        const curMI = globalStore.get(tabModel.isTermMultiInput);
-        if (!curMI && countTermBlocks() <= 1) {
-            // don't turn on multi-input unless there are 2 or more basic term blocks
-            return true;
-        }
-        globalStore.set(tabModel.isTermMultiInput, !curMI);
-        return true;
-    });
     for (let idx = 1; idx <= 9; idx++) {
         globalKeyMap.set(`Cmd:${idx}`, () => {
             switchTabAbs(idx);
@@ -539,10 +500,6 @@ function registerGlobalKeys() {
     }
     function activateSearch(event: WaveKeyboardEvent): boolean {
         const bcm = getBlockComponentModel(getFocusedBlockInStaticTab());
-        // Ctrl+f is reserved in most shells
-        if (event.control && bcm.viewModel.viewType == "term") {
-            return false;
-        }
         if (bcm.viewModel.searchAtoms) {
             globalStore.set(bcm.viewModel.searchAtoms.isOpen, true);
             return true;

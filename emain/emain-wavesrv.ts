@@ -18,12 +18,7 @@ import {
     WaveConfigHomeVarName,
     WaveDataHomeVarName,
 } from "./emain-platform";
-import {
-    getElectronExecPath,
-    WaveAppElectronExecPath,
-    WaveAppPathVarName,
-    WaveAppResourcesPathVarName,
-} from "./emain-util";
+import { WaveAppPathVarName, WaveAppResourcesPathVarName } from "./emain-util";
 import { updater } from "./updater";
 
 let isWaveSrvDead = false;
@@ -66,7 +61,6 @@ export function runWaveSrv(handleWSEvent: (evtMsg: WSEventType) => void): Promis
     }
     envCopy[WaveAppPathVarName] = getElectronAppUnpackedBasePath();
     envCopy[WaveAppResourcesPathVarName] = getElectronAppResourcesPath();
-    envCopy[WaveAppElectronExecPath] = getElectronExecPath();
     envCopy[WaveAuthKeyEnv] = AuthKey;
     envCopy[WaveDataHomeVarName] = getWaveDataDir();
     envCopy[WaveConfigHomeVarName] = getWaveConfigDir();
